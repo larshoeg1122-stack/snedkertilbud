@@ -1,4 +1,4 @@
-// 02 Udvikling: optælling af moduler, fronter, tilsætninger, gavle og sokler – med diktering.
+// 02 Projekt: optælling af moduler, fronter, tilsætninger, gavle og sokler – med diktering.
 import { useEffect, useRef, useState } from 'react';
 import { KATS, uid } from '../lib/defaults.js';
 import { byId, fmt, num, priceLine } from '../lib/calc.js';
@@ -38,7 +38,7 @@ export default function Udvikling({ project, ws, calc, updateProject }) {
 
   return (
     <>
-      <SectionHead del="2" title="Udvikling" lead="Sig eller skriv hvad der skal bruges – fx “10 kabinetter i laminat og en højskabslåge 2 meter gange 60 cm i frame eg”. Du kan også bygge linjerne op manuelt." />
+      <SectionHead del="2" title="Projekt" lead="Sig eller skriv hvad der skal bruges – fx “10 kabinetter i laminat og en højskabslåge 2 meter gange 60 cm i frame eg”. Du kan også bygge linjerne op manuelt." />
 
       <Dictation ws={ws} draft={{ matId, modelId }} onAccept={(sugg) => setLines((ls) => [...ls, ...sugg.map(({ key, raw, dimsSpoken, ...s }) => ({ id: uid('l'), ...s }))])} />
 

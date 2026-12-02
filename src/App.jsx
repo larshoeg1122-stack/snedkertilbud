@@ -12,7 +12,7 @@ import Skuffer from './tabs/Skuffer.jsx';
 
 const TABS = [
   { id: 'kunde', label: 'Kunde', sub: 'Henvendelse', C: Kunde },
-  { id: 'udvikling', label: 'Udvikling', sub: 'Optælling', C: Udvikling },
+  { id: 'udvikling', label: 'Projekt', sub: 'Optælling', C: Udvikling },
   { id: 'prisliste', label: 'Prisliste', sub: 'Faste priser', C: Prisliste },
   { id: 'tilbud', label: 'Tilbud', sub: 'Overslag & faktura', C: Tilbud },
   { id: 'skaere', label: 'Skæreliste', sub: 'Pladeoptimering', C: Skaereliste },
