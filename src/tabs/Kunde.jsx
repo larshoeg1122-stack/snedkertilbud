@@ -1,12 +1,14 @@
 // 01 Kunde: kundeoplysninger og e-mail-indbakke koblet til "Henvendelse".
 import { useState } from 'react';
-import { KILDER } from '../lib/defaults.js';
+import { KILDER, STATUSES } from '../lib/defaults.js';
+import { computeProject, fmt } from '../lib/calc.js';
 import { supabaseUrl } from '../lib/supabase.js';
 import { SectionHead, CardHead, TextField, SelectField, Field } from '../components/ui.jsx';
 
 const fmtDate = (iso, withTime) => (iso
   ? new Date(iso).toLocaleString('da-DK', withTime ? { dateStyle: 'long', timeStyle: 'short' } : { dateStyle: 'long' })
   : '—');
+const fmtShort = (iso) => (iso ? new Date(iso).toLocaleDateString('da-DK', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 
 export default function Kunde({ project, projects, updateProject, deleteProject, mails, ws, updateSettings, createFromMail, setCurrentId }) {
   const c = project.customer || {};
@@ -19,6 +21,19 @@ export default function Kunde({ project, projects, updateProject, deleteProject,
   const mail = mails.filter((m) => m.project_id === project.id).sort((a, b) => a.received_at.localeCompare(b.received_at))[0];
   const henvendt = mail?.received_at || c.henvendt || project.created_at;
 
+  // Alle henvendelser i datoorden – ældste øverst, næste projekt under.
+  const firstMail = {};
+  for (const m of mails) {
+    if (m.project_id && (!firstMail[m.project_id] || m.received_at < firstMail[m.project_id])) firstMail[m.project_id] = m.received_at;
+  }
+  const list = projects
+    .map((p) => {
+      const t = computeProject(p.lines, ws).totals;
+      return { p, dato: firstMail[p.id] || p.customer?.henvendt || p.created_at, total: t.elementer > 0 ? t.brutto : 0 };
+    })
+    .sort((a, b) => String(a.dato).localeCompare(String(b.dato)));
+  const idx = list.findIndex((r) => r.p.id === project.id);
+
   const copy = async () => {
     try { await navigator.clipboard.writeText(hook); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* ignore */ }
   };
@@ -28,7 +43,43 @@ export default function Kunde({ project, projects, updateProject, deleteProject,
       <SectionHead del="1" title="Kunde & henvendelse" lead="Første kontakt med kunden. Mails til værkstedets indbakke lander automatisk her som nye henvendelser." />
 
       <section className="card">
-        <CardHead title="Kundeoplysninger" />
+        <CardHead title="Henvendelser">{list.length} projekter · klik for at åbne</CardHead>
+        <div className="scroll">
+          <table className="tbl">
+            <thead><tr><th>Dato</th><th>Kunde</th><th>Projekt</th><th>Status</th><th className="right">Tilbud inkl. moms</th></tr></thead>
+            <tbody>
+              {list.map((r) => {
+                const active = r.p.id === project.id;
+                return (
+                  <tr key={r.p.id} onClick={() => setCurrentId(r.p.id)} aria-current={active ? 'true' : undefined}
+                    style={{ cursor: 'pointer', background: active ? 'var(--soft)' : undefined }}>
+                    <td className="num" style={{ whiteSpace: 'nowrap', boxShadow: active ? 'inset 3px 0 0 var(--ink)' : undefined }}>{fmtShort(r.dato)}</td>
+                    <td>
+                      <button type="button" onClick={(e) => { e.stopPropagation(); setCurrentId(r.p.id); }}
+                        style={{ background: 'none', border: 0, padding: 0, textAlign: 'left', fontWeight: active ? 600 : 500 }}>
+                        {r.p.customer?.navn || 'Uden navn'}
+                      </button>
+                    </td>
+                    <td className="muted">{r.p.customer?.projekt || '—'}</td>
+                    <td><span className="pill" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{STATUSES[r.p.status] || STATUSES[0]}</span></td>
+                    <td className="right num">{r.total > 0 ? fmt(r.total) : <span className="muted">—</span>}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="card">
+        <div className="card-head">
+          <h2 className="h2">Kundeoplysninger</h2>
+          <div className="row" style={{ gap: 8 }}>
+            <button className="btn btn-sm btn-ghost" disabled={idx <= 0} onClick={() => setCurrentId(list[idx - 1].p.id)}>← Forrige</button>
+            <span className="muted small num">{idx + 1} af {list.length}</span>
+            <button className="btn btn-sm btn-ghost" disabled={idx >= list.length - 1} onClick={() => setCurrentId(list[idx + 1].p.id)}>Næste →</button>
+          </div>
+        </div>
         <div className="card-pad">
           <div className="grid g2">
             <TextField label="Navn" value={c.navn} onChange={set('navn')} />
