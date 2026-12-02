@@ -61,7 +61,9 @@ export function interpret(input, ws, draft) {
     for (let i = 0; i < toks.length && antal == null; i++) {
       // Et tal lige efter et skabsnavn eller "på" er bredden (fx "højskab 120"), ikke antallet.
       const prev = toks[i - 1];
-      const countPos = prev == null || (STOP.has(prev) && prev !== 'på');
+      // ... og et tal foran "skuffer"/"låger" er skabets udførelse ("3 skuffer"), ikke antallet.
+      const spec = /^(skuffer?|skuffe|låger?|låge|døre?)$/.test(toks[i + 1] || '') && i > 0;
+      const countPos = !spec && (prev == null || (STOP.has(prev) && prev !== 'på'));
       if (isNum(toks[i]) && countPos && prev !== 'x' && toks[i + 1] !== 'x' && toks[i + 1] !== 'cm') { antal = val(toks[i]); idx = i; }
     }
     const mat = findBest(text, ws.materials, MAT_ALIAS);
@@ -77,7 +79,9 @@ export function interpret(input, ws, draft) {
       if (REQ.some((r) => ptoks.includes(r) && !ctoks.includes(r))) continue;
       const exact = hits.filter((pt) => ctoks.includes(pt)).length;
       const bonus = ctoks.some((c) => (KAT[p.kat] || []).some((k) => tokMatch(k, c))) ? 0.5 : 0;
-      const sc = hits.length + 0.2 * exact + bonus - 0.01 * (ptoks.length - hits.length);
+      // Tæl hvor mange af kundens ord der rammer (et sammensat ord som "højskabslåge" tæller kun én gang).
+      const used = new Set(ctoks.filter((c) => ptoks.some((pt) => tokMatch(pt, c))));
+      const sc = used.size + 0.2 * exact + bonus - 0.01 * (ptoks.length - hits.length);
       if (sc > bestScore) { bestScore = sc; best = p; }
     }
 
