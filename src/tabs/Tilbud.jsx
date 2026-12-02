@@ -2,20 +2,28 @@
 import { useState } from 'react';
 import { fmt } from '../lib/calc.js';
 import { SectionHead } from '../components/ui.jsx';
+import { RATE1_PCT, fakturaNr, raterOf } from '../lib/forloeb.js';
 
 const DOCS = [
   { id: 'overslag', navn: 'Overslag' },
   { id: 'tilbud', navn: 'Tilbud' },
-  { id: 'faktura', navn: 'Faktura' }
+  { id: 'rate1', navn: 'Faktura 1. rate', titel: 'Faktura · 1. rate', rate: 1 },
+  { id: 'rate2', navn: 'Faktura 2. rate', titel: 'Faktura · 2. rate (slutrate)', rate: 2 },
+  { id: 'faktura', navn: 'Samlet faktura', titel: 'Faktura' }
 ];
 
-export default function Tilbud({ project, ws, calc }) {
-  const [doc, setDoc] = useState('tilbud');
+export default function Tilbud({ project, ws, calc, initialDoc }) {
+  const [doc, setDoc] = useState(initialDoc || 'tilbud');
   const c = project.customer || {};
   const st = ws.settings;
   const t = calc.totals;
-  const today = new Date();
-  const nr = (doc === 'faktura' ? 'F' : 'T') + '-' + today.getFullYear() + '-' + project.id.slice(0, 4).toUpperCase();
+  const D = DOCS.find((d) => d.id === doc);
+  const rater = raterOf(project);
+  const rate = D.rate ? rater[D.rate] : null;
+  const today = rate ? new Date(rate.dato) : new Date();
+  const nr = D.rate ? fakturaNr(project, D.rate) : (doc === 'faktura' ? 'F' : 'T') + '-' + today.getFullYear() + '-' + project.id.slice(0, 4).toUpperCase();
+  const momsAf = (b) => (b * Number(st.moms || 0)) / (100 + Number(st.moms || 0));
+  const r1 = rater[1]?.beloeb || 0;
   const valid = new Date(today.getTime() + 30 * 864e5).toLocaleDateString('da-DK');
 
   return (
@@ -24,10 +32,18 @@ export default function Tilbud({ project, ws, calc }) {
         <SectionHead del="4" title="Tilbud & faktura" lead="Vælg dokumenttype. Brug Print for at gemme som PDF eller sende til kunden." />
         <div className="row between">
           <div className="row" role="group" aria-label="Dokumenttype">
-            {DOCS.map((d) => <button key={d.id} className="chip" aria-pressed={doc === d.id} onClick={() => setDoc(d.id)}>{d.navn}</button>)}
+            {DOCS.map((d) => (
+              <button key={d.id} className="chip" aria-pressed={doc === d.id} disabled={d.rate && !rater[d.rate]}
+                title={d.rate && !rater[d.rate] ? (d.rate === 1 ? 'Oprettes når tilbuddet er accepteret' : 'Oprettes når projektet er sat i gang') : undefined}
+                onClick={() => setDoc(d.id)}>{d.navn}</button>
+            ))}
           </div>
-          <button className="btn btn-primary" onClick={() => window.print()}>Print / gem PDF</button>
+          <button className="btn btn-primary" disabled={D.rate && !rate} onClick={() => window.print()}>Print / gem PDF</button>
         </div>
+        {D.rate && !rate && <div className="warn">{D.rate === 1 ? 'Fakturaen for 1. rate laves, når tilbuddet sættes til “Accepteret”.' : 'Fakturaen for 2. rate laves, når projektet sættes til “I produktion”.'}</div>}
+        {rate && Math.round(rate.total) !== Math.round(t.brutto) && (
+          <div className="warn">Projektet er ændret, efter raten blev oprettet: aftalt pris {fmt(rate.total)}, nuværende beregning {fmt(t.brutto)}. Raten bruger den aftalte pris.</div>
+        )}
       </div>
 
       <article className="paper">
@@ -38,7 +54,7 @@ export default function Tilbud({ project, ws, calc }) {
             <span className="muted small">{st.firmaKontakt}</span>
           </div>
           <div className="stack right" style={{ gap: 4 }}>
-            <span className="eyebrow">{DOCS.find((d) => d.id === doc).navn}</span>
+            <span className="eyebrow">{D.titel || D.navn}</span>
             <span className="num small">Nr. {nr}</span>
             <span className="num small">Dato {today.toLocaleDateString('da-DK')}</span>
           </div>
@@ -87,11 +103,25 @@ export default function Tilbud({ project, ws, calc }) {
         <div className="totals">
           <div><span>Subtotal ekskl. moms</span><span className="num">{fmt(t.netto)}</span></div>
           <div><span>Moms {st.moms} %</span><span className="num">{fmt(t.moms)}</span></div>
-          <div style={{ borderTop: '1px solid var(--ink)', marginTop: 6, paddingTop: 10, fontWeight: 500, fontSize: 17 }}><span>I alt inkl. moms</span><span className="num">{fmt(t.brutto)}</span></div>
+          <div style={{ borderTop: '1px solid var(--ink)', marginTop: 6, paddingTop: 10, fontWeight: 500, fontSize: 17 }}><span>{rate ? 'Aftalt pris inkl. moms' : 'I alt inkl. moms'}</span><span className="num">{fmt(rate ? rate.total : t.brutto)}</span></div>
+          {rate && D.rate === 1 && (
+            <div style={{ borderTop: '1px solid var(--ink)', marginTop: 6, paddingTop: 10, fontWeight: 600, fontSize: 17 }}><span>1. rate, {RATE1_PCT} % – at betale</span><span className="num">{fmt(rate.beloeb)}</span></div>
+          )}
+          {rate && D.rate === 2 && (
+            <>
+              <div><span>Betalt 1. rate ({fakturaNr(project, 1)})</span><span className="num">− {fmt(r1)}</span></div>
+              <div style={{ borderTop: '1px solid var(--ink)', marginTop: 6, paddingTop: 10, fontWeight: 600, fontSize: 17 }}><span>2. rate, restbeløb – at betale</span><span className="num">{fmt(rate.beloeb)}</span></div>
+            </>
+          )}
+          {rate && <div className="muted small"><span>Heraf moms</span><span className="num">{fmt(momsAf(rate.beloeb))}</span></div>}
         </div>
 
         <p className="muted small" style={{ margin: 0 }}>
-          {doc === 'faktura'
+          {D.rate === 1
+            ? `1. rate udgør ${RATE1_PCT} % af den aftalte pris og faktureres ved accept af tilbuddet. Betaling senest 8 dage fra fakturadato til ${st.bank}. Angiv fakturanr. ${nr}.`
+            : D.rate === 2
+              ? `2. rate er restbeløbet og skal være betalt, inden produktet leveres. Betal til ${st.bank}. Angiv fakturanr. ${nr}.`
+              : doc === 'faktura'
             ? `Betaling senest 8 dage fra fakturadato til ${st.bank}. Angiv fakturanr. ${nr}.`
             : doc === 'tilbud'
               ? `Tilbuddet er gældende til ${valid}. Lågemål er angivet med ${st.fuge} mm fuge på hver kant.`

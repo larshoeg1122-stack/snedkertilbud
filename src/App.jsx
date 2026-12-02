@@ -9,6 +9,7 @@ import Prisliste from './tabs/Prisliste.jsx';
 import Tilbud from './tabs/Tilbud.jsx';
 import Skaereliste from './tabs/Skaereliste.jsx';
 import Skuffer from './tabs/Skuffer.jsx';
+import Oversigt from './tabs/Oversigt.jsx';
 
 const TABS = [
   { id: 'kunde', label: 'Kunde', sub: 'Henvendelse', C: Kunde },
@@ -16,8 +17,10 @@ const TABS = [
   { id: 'prisliste', label: 'Prisliste', sub: 'Faste priser', C: Prisliste },
   { id: 'tilbud', label: 'Tilbud', sub: 'Overslag & faktura', C: Tilbud },
   { id: 'skaere', label: 'Skæreliste', sub: 'Pladeoptimering', C: Skaereliste },
-  { id: 'skuffer', label: 'Skuffebestilling', sub: 'Til leverandør', C: Skuffer }
+  { id: 'skuffer', label: 'Skuffebestilling', sub: 'Til leverandør', C: Skuffer },
+  { id: 'oversigt', label: 'Oversigt', sub: 'Forløb & rater', C: Oversigt }
 ];
+const NO_ASIDE = ['tilbud', 'oversigt'];
 
 export default function App() {
   const [session, setSession] = useState(undefined);
@@ -91,6 +94,7 @@ function Login() {
 function Workspace({ session }) {
   const store = useStore(session);
   const [tab, setTab] = useState('kunde');
+  const [docReq, setDocReq] = useState(null);
   const { ws, projects, current, currentId, setCurrentId, createProject, saving, error, setError } = store;
   const calc = useMemo(() => (ws && current ? computeProject(current.lines, ws) : null), [ws, current]);
 
@@ -98,7 +102,9 @@ function Workspace({ session }) {
     return <div className="login muted">{error ? <div className="warn">{error}</div> : 'Indlæser værkstedet …'}</div>;
   }
   const T = TABS.find((t) => t.id === tab);
-  const props = { ...store, project: current, calc, setTab };
+  // Åbn et bestemt dokument (fx faktura for 1. rate) for et projekt i fanen Tilbud.
+  const openDoc = (id, doc) => { setCurrentId(id); setDocReq({ doc, n: Date.now() }); setTab('tilbud'); };
+  const props = { ...store, project: current, calc, setTab, openDoc, initialDoc: docReq?.doc };
 
   return (
     <>
@@ -136,9 +142,9 @@ function Workspace({ session }) {
               <button className="btn btn-sm btn-ghost" onClick={() => setError('')}>Luk</button>
             </div>
           )}
-          <T.C {...props} />
+          <T.C key={tab === 'tilbud' ? 'tilbud-' + current.id + '-' + (docReq?.n || 0) : tab} {...props} />
         </div>
-        {tab !== 'tilbud' && <Aside {...props} />}
+        {!NO_ASIDE.includes(tab) && <Aside {...props} />}
       </main>
     </>
   );

@@ -9,7 +9,8 @@ export const KATS = [
   { id: 'sokkel', navn: 'Sokler' }
 ];
 
-export const STATUSES = ['Henvendelse', 'Overslagstilbud', 'Opmåling', 'Tilbud sendt', 'Accepteret', 'I produktion'];
+export const STATUSES = ['Henvendelse', 'Overslagstilbud', 'Opmåling', 'Tilbud sendt', 'Accepteret', 'I produktion', 'Leveret'];
+export const ST = { ACCEPTERET: 4, PRODUKTION: 5, LEVERET: 6 };
 export const KILDER = ['Telefon', 'Mundtlig', 'E-mail', 'Hjemmeside', 'Værkstedet', 'Anbefaling'];
 export const DRAWER_MATERIALS = ['Egetræ', 'Røget eg', 'Valnød', 'Ahorn'];
 

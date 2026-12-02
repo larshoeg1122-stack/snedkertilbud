@@ -1,0 +1,138 @@
+// 07 Oversigt: alle henvendelser, hvor langt de er i forløbet, og ratebetalinger.
+// 1. rate (50 %) faktureres ved accept. 2. rate (restbeløbet) faktureres når projektet sættes i gang
+// og skal være betalt, før produktet leveres.
+import { useMemo, useState } from 'react';
+import { STATUSES, ST } from '../lib/defaults.js';
+import { computeProject, fmt } from '../lib/calc.js';
+import { RATE1_PCT, forloebOf, naesteSkridt, raterOf, setBetalt, withStatus } from '../lib/forloeb.js';
+import { SectionHead, CardHead } from '../components/ui.jsx';
+
+const kort = (iso) => (iso ? new Date(iso).toLocaleDateString('da-DK', { day: 'numeric', month: 'short' }) : '');
+const FILTRE = [
+  { id: 'aktive', navn: 'Aktive', f: (p) => (p.status || 0) < ST.LEVERET },
+  { id: 'betaling', navn: 'Afventer betaling', f: (p) => [1, 2].some((n) => raterOf(p)[n] && !raterOf(p)[n].betalt) },
+  { id: 'leveret', navn: 'Leveret', f: (p) => (p.status || 0) >= ST.LEVERET },
+  { id: 'alle', navn: 'Alle', f: () => true }
+];
+
+function Rate({ p, nr, onFaktura, onBetalt }) {
+  const r = raterOf(p)[nr];
+  if (!r) return <span className="muted xs">{nr === 1 ? 'Ved accept' : 'Ved opstart'}</span>;
+  const blokerer = nr === 2 && !r.betalt && (p.status || 0) >= ST.PRODUKTION;
+  return (
+    <div className="stack" style={{ gap: 4 }}>
+      <span className="num strong">{fmt(r.beloeb)}</span>
+      <div className="row" style={{ gap: 8 }}>
+        <label className="row xs" style={{ gap: 4, color: r.betalt ? 'var(--ink)' : blokerer ? 'var(--red)' : 'var(--muted)' }}>
+          <input type="checkbox" checked={!!r.betalt} onChange={(e) => onBetalt(nr, e.target.checked)} />
+          {r.betalt ? 'Betalt ' + kort(r.betalt) : 'Ikke betalt'}
+        </label>
+        <button type="button" className="btn btn-sm btn-ghost" style={{ minHeight: 28, padding: '0 8px' }} onClick={() => onFaktura('rate' + nr)}>Faktura</button>
+      </div>
+    </div>
+  );
+}
+
+export default function Oversigt({ projects, mails, ws, updateProject, setCurrentId, openDoc, setTab }) {
+  const [filter, setFilter] = useState('aktive');
+  const [advarsel, setAdvarsel] = useState('');
+
+  const firstMail = useMemo(() => {
+    const m = {};
+    for (const x of mails || []) if (x.project_id && (!m[x.project_id] || x.received_at < m[x.project_id])) m[x.project_id] = x.received_at;
+    return m;
+  }, [mails]);
+
+  const rows = useMemo(() => projects.map((p) => ({
+    p, brutto: computeProject(p.lines, ws).totals.brutto,
+    dato: firstMail[p.id] || p.customer?.henvendt || p.created_at
+  })).sort((a, b) => String(a.dato).localeCompare(String(b.dato))), [projects, ws, firstMail]);
+
+  const shown = rows.filter((r) => FILTRE.find((f) => f.id === filter).f(r.p));
+  const udestaaende = rows.reduce((a, r) => a + [1, 2].reduce((s, n) => s + (raterOf(r.p)[n] && !raterOf(r.p)[n].betalt ? raterOf(r.p)[n].beloeb : 0), 0), 0);
+  const antal = (s) => rows.filter((r) => (r.p.status || 0) === s).length;
+
+  const saetStatus = (p, s) => {
+    setAdvarsel('');
+    // Levering kræver at slutraten er betalt.
+    const r2 = raterOf(p)[2];
+    if (s >= ST.LEVERET && (!r2 || !r2.betalt)) {
+      setAdvarsel(`${p.customer?.navn || 'Projektet'}: 2. rate (slutrate) skal være registreret betalt, før projektet kan sættes til “Leveret”.`);
+      if (!r2) return updateProject(p.id, (x) => withStatus(x, ST.PRODUKTION, ws));
+      return;
+    }
+    updateProject(p.id, (x) => withStatus(x, s, ws));
+  };
+
+  return (
+    <>
+      <SectionHead del="7" title="Oversigt" lead={`Alle henvendelser og hvor langt de er. Ved accept laves faktura på 1. rate (${RATE1_PCT} %). Når projektet sættes i gang, laves faktura på restbeløbet, som skal være betalt før levering.`} />
+
+      <div className="grid g4">
+        <div className="tile dark"><span className="muted small">Aktive sager</span><span className="big">{rows.filter((r) => (r.p.status || 0) < ST.LEVERET).length}</span><span className="muted xs">{antal(0)} nye henvendelser</span></div>
+        <div className="tile"><span className="muted small">Tilbud ude</span><span className="big">{antal(3)}</span><span className="muted xs">venter på svar</span></div>
+        <div className="tile"><span className="muted small">Accepteret / i produktion</span><span className="big">{antal(ST.ACCEPTERET) + antal(ST.PRODUKTION)}</span></div>
+        <div className="tile"><span className="muted small">Udestående rater</span><span className="big" style={{ fontSize: 26 }}>{fmt(udestaaende)}</span><span className="muted xs">inkl. moms</span></div>
+      </div>
+
+      {advarsel && <div className="warn row between" role="alert"><span>{advarsel}</span><button className="btn btn-sm btn-ghost" onClick={() => setAdvarsel('')}>Luk</button></div>}
+
+      <section className="card">
+        <CardHead title="Henvendelser">
+          <div className="row" role="group" aria-label="Filter" style={{ gap: 6 }}>
+            {FILTRE.map((f) => (
+              <button key={f.id} className="chip" style={{ minHeight: 32, padding: '0 12px', fontSize: 13 }} aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{f.navn}</button>
+            ))}
+          </div>
+        </CardHead>
+        {shown.length === 0 ? <p className="muted small" style={{ padding: 24, margin: 0 }}>Ingen projekter her.</p> : (
+          <div className="scroll">
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th>Kunde</th>
+                  <th>Forløb</th>
+                  <th className="right">Pris inkl. moms</th>
+                  <th>1. rate · {RATE1_PCT} %</th>
+                  <th>2. rate · rest</th>
+                  <th>Næste skridt</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map(({ p, brutto, dato }) => {
+                  const fl = forloebOf(p), s = p.status || 0;
+                  const aaben = (tab) => { setCurrentId(p.id); setTab(tab); };
+                  return (
+                    <tr key={p.id}>
+                      <td style={{ minWidth: 170 }}>
+                        <button type="button" className="link-btn strong" onClick={() => aaben('kunde')}>{p.customer?.navn || 'Uden navn'}</button>
+                        <div className="muted xs">{p.customer?.projekt || '—'} · {kort(dato)}</div>
+                      </td>
+                      <td>
+                        <ol className="steps" aria-label={'Forløb for ' + (p.customer?.navn || 'projekt')}>
+                          {STATUSES.map((navn, i) => (
+                            <li key={navn} className={i < s ? 'done' : i === s ? 'now' : ''}>
+                              <button type="button" title={`${navn}${fl[i] ? ' · ' + kort(fl[i]) : ''} – klik for at sætte status`} aria-pressed={i === s} onClick={() => saetStatus(p, i)}>
+                                <span className="dot" />
+                                <span className="lbl">{navn.replace('Overslagstilbud', 'Overslag')}</span>
+                                <span className="dt">{i <= s && fl[i] ? kort(fl[i]) : ''}</span>
+                              </button>
+                            </li>
+                          ))}
+                        </ol>
+                      </td>
+                      <td className="right num">{brutto > 0 ? fmt(brutto) : <span className="muted">—</span>}</td>
+                      <td><Rate p={p} nr={1} onFaktura={(d) => openDoc(p.id, d)} onBetalt={(nr, b) => updateProject(p.id, (x) => setBetalt(x, nr, b))} /></td>
+                      <td><Rate p={p} nr={2} onFaktura={(d) => openDoc(p.id, d)} onBetalt={(nr, b) => updateProject(p.id, (x) => setBetalt(x, nr, b))} /></td>
+                      <td className="small" style={{ minWidth: 150 }}>{naesteSkridt(p)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}

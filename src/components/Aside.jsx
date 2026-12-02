@@ -1,8 +1,9 @@
 // Højre kolonne: projektstatus og løbende overslag.
-import { STATUSES } from '../lib/defaults.js';
+import { STATUSES, ST } from '../lib/defaults.js';
 import { fmt } from '../lib/calc.js';
+import { raterOf, withStatus } from '../lib/forloeb.js';
 
-export default function Aside({ project, calc, updateProject, setTab }) {
+export default function Aside({ project, ws, calc, updateProject, setTab }) {
   const t = calc.totals;
   return (
     <aside className="aside">
@@ -12,8 +13,10 @@ export default function Aside({ project, calc, updateProject, setTab }) {
           {STATUSES.map((s, i) => (
             <button
               key={s} className="chip" aria-pressed={project.status === i}
+              disabled={i === ST.LEVERET && !raterOf(project)[2]?.betalt}
+              title={i === ST.LEVERET && !raterOf(project)[2]?.betalt ? '2. rate skal være betalt før levering' : undefined}
               style={{ minHeight: 36, padding: '0 12px', fontSize: 13 }}
-              onClick={() => updateProject(project.id, (p) => ({ ...p, status: i }))}
+              onClick={() => updateProject(project.id, (p) => withStatus(p, i, ws))}
             >{s}</button>
           ))}
         </div>
