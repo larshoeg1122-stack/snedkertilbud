@@ -24,6 +24,10 @@ export function frontCalc(h, b, model, matF, fuge, m2) {
   };
 }
 
+/** Har modulet fronter (låger eller skuffer), som frontmodellen gælder for? */
+// Bademøbler har designet (Plain/Frame/Prime) med i prisen og får derfor ingen ekstra frontfaktor.
+export const hasFronts = (it) => it?.kat === 'modul' && it.gruppe !== 'Bademøbler' && (num(it.laager) > 0 || num(it.skuffer) > 0);
+
 /** Prisberegning for én linje (eller et forslag fra diktering). */
 export function priceLine(l, ws) {
   const it = byId(ws.prices)[l.itemId];
@@ -32,12 +36,16 @@ export function priceLine(l, ws) {
   const fuge = num(ws.settings.fuge);
   const isFront = it.kat === 'front';
   const fc = isFront ? frontCalc(l.h, l.b, byId(ws.front_models)[l.modelId], num(m.faktor), fuge, ws.settings.frontM2) : null;
-  const unit = isFront ? fc.unit : num(it.pris) * num(m.faktor);
+  // Moduler med låger/skuffer får frontmodellens faktor ganget på (ligesom materialet). Åbne skabe har ingen fronter.
+  const model = hasFronts(it) ? byId(ws.front_models)[l.modelId] : null;
+  const modelF = model ? num(model.faktor) || 1 : 1;
+  const unit = isFront ? fc.unit : num(it.pris) * num(m.faktor) * modelF;
   return {
     ...l, it, m, isFront, fc, kat: it.kat, katNavn: katNavn[it.kat] || it.kat,
     navn: it.navn, enhed: it.enhed, mat: m.navn, unit, total: unit * l.antal,
-    isReol: it.kat === 'reol',
+    isReol: it.kat === 'reol', model, modelF, hasFronts: hasFronts(it),
     docNavn: isFront ? it.navn + ', ' + fc.modelNavn
+      : model ? `${it.navn}, front ${model.navn}`
       : it.kat === 'reol' && num(l.b) > 0 ? `${it.navn}, ${mm(num(l.b))} mm (${fmtF(l.antal)} fag à ${mm(num(it.fagB) || 500)} mm)`
       : it.navn
   };

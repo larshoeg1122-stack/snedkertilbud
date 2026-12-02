@@ -14,7 +14,8 @@ export default function Prisliste({ ws, updateWs, updateSettings }) {
   const addTo = (key, obj) => updateWs((w) => ({ ...w, [key]: [...w[key], obj] }));
   const delFrom = (key, id) => updateWs((w) => ({ ...w, [key]: w[key].filter((x) => x.id !== id) }));
   const s = (k) => (v) => updateSettings({ [k]: v });
-  const grupper = [...new Set([...MODUL_GRUPPER, ...ws.prices.filter((p) => p.kat === 'modul').map((p) => p.gruppe || 'Underskabe')])];
+  const exModul = ws.prices.find((p) => p.id === 'u60l1') || ws.prices.find((p) => p.kat === 'modul');
+  const grupper =[...new Set([...MODUL_GRUPPER, ...ws.prices.filter((p) => p.kat === 'modul').map((p) => p.gruppe || 'Underskabe')])];
 
   return (
     <>
@@ -42,17 +43,18 @@ export default function Prisliste({ ws, updateWs, updateSettings }) {
       </section>
 
       <section className="card">
-        <CardHead title="Frontmodeller">Faktor ganges på grundprisen pr. m² · lågen = skab − {st.fuge} mm på hver kant</CardHead>
+        <CardHead title="Frontmodeller">Faktor ganges på modulets pris (moduler med låger/skuffer) og på grundprisen pr. m² for løse fronter</CardHead>
         <div className="scroll">
           <table className="tbl">
-            <thead><tr><th>Model</th><th>Beskrivelse</th><th className="right">Faktor</th><th className="right">= kr. pr. m²</th><th /></tr></thead>
+            <thead><tr><th>Model</th><th>Beskrivelse</th><th className="right">Faktor</th><th className="right">Løs front kr. pr. m²</th><th className="right">{exModul?.navn || 'Modul'}</th><th /></tr></thead>
             <tbody>
               {ws.front_models.map((m) => (
                 <tr key={m.id}>
                   <td>{cell(m.navn, (v) => setArr('front_models', m.id, { navn: v }), 'Model')}</td>
                   <td>{cell(m.note, (v) => setArr('front_models', m.id, { note: v }), 'Beskrivelse')}</td>
                   <td style={{ width: 110 }}>{cell(m.faktor, (v) => setArr('front_models', m.id, { faktor: v }), 'Faktor', true)}</td>
-                  <td className="right num muted" style={{ width: 120 }}>{fmt(num(st.frontM2) * num(m.faktor))}</td>
+                  <td className="right num muted" style={{ width: 140 }}>{fmt(num(st.frontM2) * num(m.faktor))}</td>
+                  <td className="right num muted" style={{ width: 160 }} title="Eksempel: modulets pris × frontfaktor (før materiale)">{fmt(num(exModul?.pris) * num(m.faktor))}</td>
                   <td><button className="btn-icon" aria-label={'Slet ' + m.navn} onClick={() => delFrom('front_models', m.id)}><TrashIcon /></button></td>
                 </tr>
               ))}

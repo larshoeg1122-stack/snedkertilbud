@@ -1,7 +1,7 @@
 // 02 Projekt: optælling af moduler, fronter, tilsætninger, gavle og sokler – med diktering.
 import { useEffect, useRef, useState } from 'react';
 import { KATS, reolFag, uid } from '../lib/defaults.js';
-import { byId, fmt, num, priceLine } from '../lib/calc.js';
+import { byId, fmt, hasFronts, num, priceLine } from '../lib/calc.js';
 import { interpret } from '../lib/dictation.js';
 import { SectionHead, CardHead, Stepper, TrashIcon, MicIcon } from '../components/ui.jsx';
 
@@ -34,6 +34,7 @@ export default function Udvikling({ project, ws, calc, updateProject }) {
     if (!item || (isReol && !reolAntal)) return;
     const l = { id: uid('l'), itemId, matId, antal: isReol ? reolAntal : antal };
     if (item.kat === 'front') Object.assign(l, { modelId, h, b });
+    if (hasFronts(item)) l.modelId = modelId;
     if (isReol) { l.b = b; setB(''); }
     setLines((ls) => [...ls, l]);
     setAntal(1);
@@ -71,14 +72,18 @@ export default function Udvikling({ project, ws, calc, updateProject }) {
               </button>
             ))}
           </div>
-          {item?.kat === 'front' && (
+          {(item?.kat === 'front' || hasFronts(item)) && (
             <>
               <span className="label">Frontmodel</span>
               <div className="row">
                 {ws.front_models.map((m) => (
-                  <button key={m.id} className="chip" aria-pressed={modelId === m.id} onClick={() => setModelId(m.id)}>{m.navn}</button>
+                  <button key={m.id} className="chip" aria-pressed={modelId === m.id} onClick={() => setModelId(m.id)}>{m.navn} <span className="muted num" style={{ fontSize: 12 }}>× {String(m.faktor).replace('.', ',')}</span></button>
                 ))}
               </div>
+            </>
+          )}
+          {item?.kat === 'front' && (
+            <>
               <div className="grid g4">
                 <div className="field"><label htmlFor="sh">Skabets højde</label><div className="unit"><input id="sh" className="input numeric" inputMode="decimal" value={h} onChange={(e) => setH(e.target.value)} /><span>mm</span></div></div>
                 <div className="field"><label htmlFor="sb">Skabets bredde</label><div className="unit"><input id="sb" className="input numeric" inputMode="decimal" value={b} onChange={(e) => setB(e.target.value)} /><span>mm</span></div></div>
@@ -193,7 +198,7 @@ function Lines({ project, ws, calc, setLines }) {
       ) : (
         <div className="scroll">
           <table className="tbl">
-            <thead><tr><th>Pos.</th><th>Element</th><th>Materiale</th><th>Antal</th><th className="right">Stk.-pris</th><th className="right">I alt</th><th><span className="sr-only">Slet</span></th></tr></thead>
+            <thead><tr><th>Pos.</th><th>Element</th><th>Materiale / front</th><th>Antal</th><th className="right">Stk.-pris</th><th className="right">I alt</th><th><span className="sr-only">Slet</span></th></tr></thead>
             <tbody>
               {calc.rows.map((l) => (
                 <tr key={l.id}>
@@ -206,6 +211,12 @@ function Lines({ project, ws, calc, setLines }) {
                     <select className="select" aria-label="Materiale" value={l.matId} onChange={(e) => upd(l.id, { matId: e.target.value })}>
                       {ws.materials.map((m) => <option key={m.id} value={m.id}>{m.navn}</option>)}
                     </select>
+                    {(l.hasFronts || l.isFront) && (
+                      <select className="select" aria-label="Frontmodel" style={{ marginTop: 4 }} value={l.modelId || ''} onChange={(e) => upd(l.id, { modelId: e.target.value })}>
+                        {!l.isFront && <option value="">Ingen frontmodel (× 1)</option>}
+                        {ws.front_models.map((m) => <option key={m.id} value={m.id}>Front: {m.navn} (× {String(m.faktor).replace('.', ',')})</option>)}
+                      </select>
+                    )}
                   </td>
                   <td>
                     {l.isReol ? (

@@ -1,6 +1,7 @@
 // Fortolker en dikteret/skrevet sætning til forslag til projektlinjer.
 // Fx "10 kabinetter i laminat og en højskabslåge 2 meter gange 60 cm i frame eg".
 import { reolFag, uid } from './defaults.js';
+import { hasFronts } from './calc.js';
 
 const NUM = { en: 1, et: 1, 'én': 1, to: 2, tre: 3, fire: 4, fem: 5, seks: 6, syv: 7, otte: 8, ni: 9, ti: 10, elleve: 11, tolv: 12, tretten: 13, fjorten: 14, femten: 15, seksten: 16, sytten: 17, atten: 18, nitten: 19, tyve: 20, halvanden: 1.5, tredive: 30 };
 const SYN = { kabinet: 'underskab', kabinetter: 'underskab', kabinettet: 'underskab', kabinetterne: 'underskab', skab: 'underskab', skabe: 'underskab', skabet: 'underskab', skabene: 'underskab', underskabe: 'underskab', højskabe: 'højskab', åbne: 'åbent', åben: 'åbent', åbnet: 'åbent', pocketdoor: 'pocket', pocketdoors: 'pocket', doors: 'door', bademøbler: 'bademøbel', bademøblet: 'bademøbel', badeværelsesmøbel: 'bademøbel', plane: 'plain', plan: 'plain', prima: 'prime', skuffe: 'skuffer', korpusser: 'modul', moduler: 'modul', sokler: 'sokkel', soklen: 'sokkel', dør: 'låge', døre: 'låge', låger: 'låge', lågen: 'låge', lågerne: 'låge', fronter: 'front', gavle: 'gavl', gavlen: 'gavl', tilsætninger: 'tilsætning', paslister: 'pasliste', meter: 'lbm', m: 'lbm', hjørneskab: 'hjørnemodul', vask: 'vaskemodul', vaskeskab: 'vaskemodul', reol: 'bogreol', reoler: 'bogreol', reolen: 'bogreol', bogreoler: 'bogreol', bogreolen: 'bogreol', bogreolerne: 'bogreol', bogkasse: 'bogreol' };
@@ -95,6 +96,10 @@ export function interpret(input, ws, draft) {
           o.b = String(Math.round(toMm(parseFloat(lm[1]), lm[2])));
           o.antal = reolFag(o.b, best.fagB);
         }
+      }
+      if (hasFronts(best)) {
+        o.modelId = modelId || prevModel || draft.modelId || ws.front_models[0]?.id;
+        prevModel = o.modelId;
       }
       if (best.kat === 'front') {
         o.modelId = modelId || prevModel || draft.modelId || ws.front_models[0]?.id;
