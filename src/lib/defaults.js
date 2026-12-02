@@ -63,7 +63,8 @@ export const DEFAULT_PRICES = [
 export const DEFAULT_SETTINGS = {
   timepris: '575', montageTimer: '18', levering: '1200', avance: '15', moms: '25',
   fuge: '1.5', frontM2: '2800',
-  pladeL: '2400', pladeB: '1220', dybde: '580', savsnit: '4', fradrag: '0', cutRot: true,
+  pladeL: '2400', pladeB: '1220', pladeTyk: '19', dybde: '580', savsnit: '4', fradrag: '0', cutRot: true,
+  bagL: '2400', bagB: '1220', bagTyk: '6', bagFrB: '10', bagFrH: '20',
   sideTyk: '19', skuffeLuft: '16',
   skuffeLgd: '25, 32, 35, 40, 42, 45, 50, 55, 60, 70',
   skHoejder: '8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40',

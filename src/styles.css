@@ -143,6 +143,7 @@ a { color: var(--ink); }
 .part { position: absolute; overflow: hidden; padding: 3px 5px; display: flex; flex-direction: column; justify-content: center; font-size: 10px; line-height: 1.25; border: 1px solid; }
 .part.side { background: #CDBFA9; border-color: #8C7A60; }
 .part.tb { background: #F2E9DC; border-color: #B49A78; }
+.part.bag { background: #E7E1D6; border-color: #9C9180; }
 .part span { white-space: nowrap; }
 
 /* ---------- login ---------- */

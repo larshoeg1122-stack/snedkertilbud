@@ -172,13 +172,39 @@ export function cutting(lines, ws) {
       }
     }
   }
+  // Bagklædning på 6 mm plade: modulets bredde og højde minus fradrag (fx 600 → 590 bred).
+  const BW = num(st.bagL), BH = num(st.bagB), bFrB = num(st.bagFrB), bFrH = num(st.bagFrH);
+  const bagMaal = (c) => ({ w: Math.max(0, c.H - bFrH), h: Math.max(0, c.B - bFrB) });
+  const bagParts = cabinets.flatMap((c) => Array.from({ length: Math.round(c.antal) }, () => {
+    const m = bagMaal(c);
+    return { ...m, label: 'Bag', cab: c.navn, pos: c.pos, kind: 'bag' };
+  })).filter((p) => p.w > 0 && p.h > 0);
+  const bagRes = pack(bagParts, BW, BH, kerf, rot);
+  const bagPlates = bagRes.plates.map((pl, i) => {
+    const used = pl.parts.reduce((a, p) => a + p.pw * p.ph, 0);
+    return { nr: i + 1, mat: mm(num(st.bagTyk)) + ' mm bagplade', used, util: Math.round((used / (BW * BH)) * 100), parts: pl.parts };
+  });
+  bagRes.tooBig.forEach((p) => tooBig.push(`Pos. ${p.pos} bagplade (${p.cab}): ${mm(p.w)} × ${mm(p.h)} mm er større end 6 mm-pladen`));
+  const bagUsed = bagPlates.reduce((a, p) => a + p.used, 0), bagArea = bagPlates.length * BW * BH;
+  for (const c of cabinets) {
+    const m = bagMaal(c);
+    cutMap.set(c.pos + '|Bag', { pos: c.pos, del: 'Bagklædning', cab: c.navn, L: m.w, W: m.h, mat: mm(num(st.bagTyk)) + ' mm', antal: Math.round(c.antal) });
+  }
+
   const cabRows = cabinets.map((c) => {
     const res = pack(partsFor(c, 10), PW, PH, kerf, rot);
     const n = res.plates.length;
-    return { ...c, perPlate: n && !res.tooBig.length ? fmtF(Math.round((10 / n) * 10) / 10) : '–', for10: n ? n + ' plader' : '–' };
+    return { ...c, bag: bagMaal(c), perPlate: n && !res.tooBig.length ? fmtF(Math.round((10 / n) * 10) / 10) : '–', for10: n ? n + ' plader' : '–' };
   });
+  const order = { Side: 0, 'Top/bund': 1, Bagklædning: 2 };
   return {
-    PW, PH, rot, cabinets, cabRows, plates, tooBig, cutRows: [...cutMap.values()].sort((a, b) => a.pos - b.pos),
+    PW, PH, BW, BH, rot, cabinets, cabRows, plates, bagPlates, tooBig,
+    cutRows: [...cutMap.values()].sort((a, b) => a.pos - b.pos || order[a.del] - order[b.del]),
+    bagSummary: {
+      plates: bagPlates.length, parts: bagParts.length,
+      util: bagArea ? Math.round((bagUsed / bagArea) * 100) : 0,
+      waste: fmtF(Math.round((bagArea - bagUsed) / 1e5) / 10)
+    },
     summary: {
       plates: plates.length, parts: partCount, matLine: matSummary.join(' · ') || 'ingen',
       util: plateArea ? Math.round((usedArea / plateArea) * 100) : 0,
