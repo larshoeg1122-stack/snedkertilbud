@@ -1,5 +1,5 @@
 // 03 Prisliste: faste priser for moduler, fronter (modeller pr. m²), tilsætninger, gavle og sokler.
-import { KATS, MODUL_GRUPPER, GRUPPE_INFO, uid } from '../lib/defaults.js';
+import { KATS, MODUL_GRUPPER, GRUPPE_INFO, reolFag, uid } from '../lib/defaults.js';
 import { fmt, num } from '../lib/calc.js';
 import { SectionHead, CardHead, TextField, TrashIcon } from '../components/ui.jsx';
 
@@ -73,12 +73,12 @@ export default function Prisliste({ ws, updateWs, updateSettings }) {
         <div className="scroll">
           <table className="tbl">
             <thead>
-              <tr><th>Navn</th><th className="right">B</th><th className="right">H</th><th className="right">D</th><th className="right">Låger</th><th className="right">Skuffer</th><th className="right">Pris kr.</th><th /></tr>
+              <tr><th>Navn</th><th className="right">B</th><th className="right">H</th><th className="right">D</th><th className="right">Låger</th><th className="right">Skuffer</th><th className="right" title="Skuffer ved siden af hinanden">Skuffefag</th><th className="right">Pris kr.</th><th /></tr>
             </thead>
             {grupper.map((g) => (
               <tbody key={g}>
                 <tr>
-                  <td colSpan={8} style={{ background: 'var(--bg)', paddingTop: 14 }}>
+                  <td colSpan={9} style={{ background: 'var(--bg)', paddingTop: 14 }}>
                     <div className="row between">
                       <span className="eyebrow" style={{ color: 'var(--ink)' }}>{g}</span>
                       {(() => {
@@ -98,6 +98,7 @@ export default function Prisliste({ ws, updateWs, updateSettings }) {
                       <td style={{ width: 80 }}>{cell(p.d, u('d'), 'Dybde', true)}</td>
                       <td style={{ width: 70 }}>{cell(p.laager, u('laager'), 'Låger', true)}</td>
                       <td style={{ width: 70 }}>{cell(p.skuffer, u('skuffer'), 'Skuffer', true)}</td>
+                      <td style={{ width: 80 }}>{cell(p.skFag || '1', u('skFag'), 'Skuffefag', true)}</td>
                       <td style={{ width: 110 }}>{cell(p.pris, u('pris'), 'Pris', true)}</td>
                       <td><button className="btn-icon" aria-label={'Slet ' + p.navn} onClick={() => delFrom('prices', p.id)}><TrashIcon /></button></td>
                     </tr>
@@ -109,7 +110,32 @@ export default function Prisliste({ ws, updateWs, updateSettings }) {
         </div>
       </section>
 
-      {KATS.filter((k) => k.id !== 'modul').map((k) => {
+      <section className="card">
+        <CardHead title="Bogreoler">Variabel længde · prisen er pr. fag · fag = væglængde ÷ fagbredde, rundet op</CardHead>
+        <div className="scroll">
+          <table className="tbl">
+            <thead><tr><th>Navn</th><th className="right">Fagbredde mm</th><th className="right">Pris pr. fag kr.</th><th className="right">Eksempel 1000 mm</th><th /></tr></thead>
+            <tbody>
+              {ws.prices.filter((p) => p.kat === 'reol').map((p) => {
+                const u = (f) => (v) => setArr('prices', p.id, { [f]: v });
+                const n = reolFag(1000, p.fagB);
+                return (
+                  <tr key={p.id}>
+                    <td style={{ minWidth: 220 }}>{cell(p.navn, u('navn'), 'Navn')}</td>
+                    <td style={{ width: 130 }}>{cell(p.fagB, u('fagB'), 'Fagbredde', true)}</td>
+                    <td style={{ width: 130 }}>{cell(p.pris, u('pris'), 'Pris pr. fag', true)}</td>
+                    <td className="right num muted" style={{ width: 170 }}>{n} fag = {fmt(n * num(p.pris))}</td>
+                    <td><button className="btn-icon" aria-label={'Slet ' + p.navn} onClick={() => delFrom('prices', p.id)}><TrashIcon /></button></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <div className="card-pad"><button className="btn btn-sm" onClick={() => addTo('prices', { id: uid('r'), kat: 'reol', navn: 'Ny bogreol', enhed: 'fag', pris: '0', fagB: '500' })}>+ Bogreol</button></div>
+      </section>
+
+      {KATS.filter((k) => k.id !== 'modul' && k.id !== 'reol').map((k) => {
         const rows = ws.prices.filter((p) => p.kat === k.id);
         const isModul = k.id === 'modul', isFront = k.id === 'front';
         return (

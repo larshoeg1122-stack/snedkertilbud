@@ -2,6 +2,7 @@
 
 export const KATS = [
   { id: 'modul', navn: 'Moduler' },
+  { id: 'reol', navn: 'Bogreoler' },
   { id: 'front', navn: 'Fronter' },
   { id: 'tilsaetning', navn: 'Tilsætninger' },
   { id: 'gavl', navn: 'Gavle' },
@@ -44,9 +45,23 @@ const modul = (id, gruppe, navn, b, h, pris, skuffer, laager, d = '580') =>
 
 // Bademøbler: 3 designs × 5 bredder, alle 540 høje og 540 dybe.
 const BAD_PRIS = { Plain: [4800, 5600, 6400, 7200, 9800], Frame: [5900, 6900, 7900, 8900, 12100], Prime: [6900, 8100, 9300, 10500, 14200] };
+// Skuffer: 80 og 100 → 2, 120 → 4 (2 fag), 180 → 6 (3 fag). skFag = antal skuffer ved siden af hinanden.
+const BAD_SKUFFER = { 600: ['0', '1'], 800: ['2', '1'], 1000: ['2', '1'], 1200: ['4', '2'], 1800: ['6', '3'] };
 const BAD_MODULES = ['Plain', 'Frame', 'Prime'].flatMap((design) =>
-  ['600', '800', '1000', '1200', '1800'].map((b, i) =>
-    modul('bad' + design.toLowerCase() + b / 10, 'Bademøbler', `Bademøbel ${design} ${b / 10}`, b, '540', String(BAD_PRIS[design][i]), '0', '0', '540')));
+  ['600', '800', '1000', '1200', '1800'].map((b, i) => ({
+    ...modul('bad' + design.toLowerCase() + b / 10, 'Bademøbler', `Bademøbel ${design} ${b / 10}`, b, '540', String(BAD_PRIS[design][i]), BAD_SKUFFER[b][0], '0', '540'),
+    skFag: BAD_SKUFFER[b][1]
+  })));
+export const BAD_SKUFFER_MAP = BAD_SKUFFER;
+
+// Bogreoler: variabel længde, prissat pr. fag (standard 500 mm). 1000 mm væg = 2 fag.
+export const DEFAULT_REOLER = [
+  { id: 'r1', kat: 'reol', navn: 'Bogreol', enhed: 'fag', pris: '3200', fagB: '500' }
+];
+export const reolFag = (laengde, fagB) => {
+  const L = parseFloat(String(laengde || '').replace(',', '.')) || 0, F = parseFloat(String(fagB || '').replace(',', '.')) || 500;
+  return L > 0 ? Math.ceil(L / F - 1e-9) : 0;
+};
 
 export const DEFAULT_MODULES = [
   modul('u60l1', 'Underskabe', 'Underskab 60, 1 låge', '600', '800', '2200', '0', '1'),
@@ -70,10 +85,11 @@ export const DEFAULT_MODULES = [
   modul('pd100', 'Pocket Doors', 'Pocket door-skab 100', '1000', '2000', '9800', '0', '2'),
   ...BAD_MODULES
 ];
-export const CATALOG_VERSION = 5;
+export const CATALOG_VERSION = 6;
 
 export const DEFAULT_PRICES = [
   ...DEFAULT_MODULES,
+  ...DEFAULT_REOLER,
   { id: 'f1', kat: 'front', navn: 'Låge', enhed: 'stk', pris: '0', h: '720', b: '600' },
   { id: 'f2', kat: 'front', navn: 'Skuffefront', enhed: 'stk', pris: '0', h: '240', b: '600' },
   { id: 'f3', kat: 'front', navn: 'Højskabslåge', enhed: 'stk', pris: '0', h: '2000', b: '600' },
@@ -95,7 +111,7 @@ export const DEFAULT_SETTINGS = {
   skHoejder: '8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40',
   skFradrag: '40', skMat: 'Egetræ',
   inboxAuto: true,
-  catalogVersion: 5,
+  catalogVersion: 6,
   firma: '[DIT FIRMANAVN] Snedkeri', firmaInfo: '[Adresse] · CVR [00000000]', firmaKontakt: '[telefon] · [e-mail]',
   bank: 'Reg. [0000] · Konto [0000000000]'
 };

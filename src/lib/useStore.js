@@ -2,7 +2,7 @@
 // Ændringer vises med det samme lokalt og gemmes samlet ~0,6 sek. efter sidste tastetryk.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from './supabase.js';
-import { CATALOG_VERSION, DEFAULT_MODULES, DEFAULT_FRONT_MODELS, DEFAULT_MATERIALS, DEFAULT_PRICES, DEFAULT_SETTINGS, emptyCustomer } from './defaults.js';
+import { CATALOG_VERSION, DEFAULT_MODULES, DEFAULT_REOLER, BAD_SKUFFER_MAP, DEFAULT_FRONT_MODELS, DEFAULT_MATERIALS, DEFAULT_PRICES, DEFAULT_SETTINGS, emptyCustomer } from './defaults.js';
 
 const WS_FIELDS = ['materials', 'front_models', 'prices', 'settings'];
 
@@ -73,6 +73,17 @@ export function useStore(session) {
           const nye = DEFAULT_MODULES.filter((m) => !have.has(m.id));
           const lastModul = prices.map((p) => p.kat).lastIndexOf('modul');
           prices = [...prices.slice(0, lastModul + 1), ...nye, ...prices.slice(lastModul + 1)];
+        }
+        // v6: skuffer i bademøbler (kun hvis du ikke selv har rettet dem) og bogreoler pr. fag.
+        if (ver < 6) {
+          prices = prices.map((p) => {
+            const m = /^bad(plain|frame|prime)(\d+)$/.exec(p.id || '');
+            const sk = m && BAD_SKUFFER_MAP[Number(m[2]) * 10];
+            return sk && String(p.skuffer ?? '0') === '0' ? { ...p, skuffer: sk[0], skFag: sk[1] } : p;
+          });
+          const have = new Set(prices.map((p) => p.id));
+          const lastModul = prices.map((p) => p.kat).lastIndexOf('modul');
+          prices = [...prices.slice(0, lastModul + 1), ...DEFAULT_REOLER.filter((r) => !have.has(r.id)), ...prices.slice(lastModul + 1)];
         }
         const res = await supabase.from('workspaces').update({ prices, front_models, settings }).eq('id', w.id).select().single();
         fail(res.error);

@@ -1,12 +1,13 @@
 // Fortolker en dikteret/skrevet sætning til forslag til projektlinjer.
 // Fx "10 kabinetter i laminat og en højskabslåge 2 meter gange 60 cm i frame eg".
-import { uid } from './defaults.js';
+import { reolFag, uid } from './defaults.js';
 
 const NUM = { en: 1, et: 1, 'én': 1, to: 2, tre: 3, fire: 4, fem: 5, seks: 6, syv: 7, otte: 8, ni: 9, ti: 10, elleve: 11, tolv: 12, tretten: 13, fjorten: 14, femten: 15, seksten: 16, sytten: 17, atten: 18, nitten: 19, tyve: 20, halvanden: 1.5, tredive: 30 };
-const SYN = { kabinet: 'underskab', kabinetter: 'underskab', kabinettet: 'underskab', kabinetterne: 'underskab', skab: 'underskab', skabe: 'underskab', skabet: 'underskab', skabene: 'underskab', underskabe: 'underskab', højskabe: 'højskab', åbne: 'åbent', åben: 'åbent', åbnet: 'åbent', pocketdoor: 'pocket', pocketdoors: 'pocket', doors: 'door', bademøbler: 'bademøbel', bademøblet: 'bademøbel', badeværelsesmøbel: 'bademøbel', plane: 'plain', plan: 'plain', prima: 'prime', skuffe: 'skuffer', korpusser: 'modul', moduler: 'modul', sokler: 'sokkel', soklen: 'sokkel', dør: 'låge', døre: 'låge', låger: 'låge', lågen: 'låge', lågerne: 'låge', fronter: 'front', gavle: 'gavl', gavlen: 'gavl', tilsætninger: 'tilsætning', paslister: 'pasliste', meter: 'lbm', m: 'lbm', hjørneskab: 'hjørnemodul', vask: 'vaskemodul', vaskeskab: 'vaskemodul', reol: 'hyldemodul', hylder: 'hyldemodul' };
+const SYN = { kabinet: 'underskab', kabinetter: 'underskab', kabinettet: 'underskab', kabinetterne: 'underskab', skab: 'underskab', skabe: 'underskab', skabet: 'underskab', skabene: 'underskab', underskabe: 'underskab', højskabe: 'højskab', åbne: 'åbent', åben: 'åbent', åbnet: 'åbent', pocketdoor: 'pocket', pocketdoors: 'pocket', doors: 'door', bademøbler: 'bademøbel', bademøblet: 'bademøbel', badeværelsesmøbel: 'bademøbel', plane: 'plain', plan: 'plain', prima: 'prime', skuffe: 'skuffer', korpusser: 'modul', moduler: 'modul', sokler: 'sokkel', soklen: 'sokkel', dør: 'låge', døre: 'låge', låger: 'låge', lågen: 'låge', lågerne: 'låge', fronter: 'front', gavle: 'gavl', gavlen: 'gavl', tilsætninger: 'tilsætning', paslister: 'pasliste', meter: 'lbm', m: 'lbm', hjørneskab: 'hjørnemodul', vask: 'vaskemodul', vaskeskab: 'vaskemodul', reol: 'bogreol', reoler: 'bogreol', reolen: 'bogreol', bogreoler: 'bogreol', bogreolen: 'bogreol', bogreolerne: 'bogreol', bogkasse: 'bogreol' };
+const LEN = /(\d+(?:\.\d+)?)\s*(meter|m|cm|centimeter|mm|millimeter)(?![a-zæøå])/;
 const REQ = ['åbent', 'pocket', 'bademøbel'];
 const STOP =new Set(['i', 'til', 'med', 'og', 'stk', 'styk', 'stykker', 'cm', 'x', 'af', 'på', 'en', 'et', 'samme', 'som', 'de', 'der', 'lbm', 'løbende', 'gerne', 'vi', 'skal', 'bruge', 'have', 'mere', 'ekstra', 'plus', 'så', 'lige', 'også', 'alle', 'dem', 'den', 'det', 'ca', 'cirka', 'omkring', 'jeg', 'vil', 'tilføj', 'tilføje', 'læg', 'ind']);
-const KAT = { modul: ['modul', 'skab', 'korpus'], front: ['låge', 'front'], tilsaetning: ['tilsætning', 'pasliste'], gavl: ['gavl'], sokkel: ['sokkel'] };
+const KAT = { modul: ['modul', 'skab', 'korpus'], reol: ['bogreol'], front: ['låge', 'front'], tilsaetning: ['tilsætning', 'pasliste'], gavl: ['gavl'], sokkel: ['sokkel'] };
 const UNIT = ['stk', 'styk', 'stykker', 'meter', 'm', 'lbm', 'løbende'];
 const MAT_ALIAS = { eg: ['eg', 'egetræ', 'olieret eg', 'massiv eg'], valnod: ['valnød', 'valnødde', 'valnøddetræ'], rodeg: ['rødeg', 'rød eg'], malet: ['malet', 'mdf', 'sprøjtemalet', 'malede'], laminat: ['laminat', 'melamin', 'hvid laminat'], linoleum: ['linoleum', 'lino', 'møbellinoleum'] };
 const MODEL_ALIAS = { plan: ['plan', 'plane', 'glat', 'glatte', 'planlåge', 'planlåger'], frame: ['frame', 'frames', 'ramme', 'rammer', 'rammelåge', 'rammelåger'], greb: ['greb', 'greb i massiv', 'grebslåge', 'grebslåger'] };
@@ -42,7 +43,7 @@ export function interpret(input, ws, draft) {
   const sugg = [], unknown = [];
   let prevMat = null, prevModel = null;
 
-  for (const raw0 of String(input || '').split(/,|;|\n|\.\s|\bog\b|\bsamt\b|\bplus\b/i)) {
+  for (const raw0 of String(input || '').split(/(?<!\d),|,(?!\d)|;|\n|\.\s|\bog\b|\bsamt\b|\bplus\b/i)) {
     const raw = raw0.trim().replace(/\.$/, '');
     let text = norm(raw).replace(/\bgange\b/g, ' x ').replace(/\s+/g, ' ').trim();
     let dims = null;
@@ -83,6 +84,14 @@ export function interpret(input, ws, draft) {
     if (best) {
       const matId = mat || prevMat || draft.matId;
       const o = { key: uid('s'), itemId: best.id, matId, antal: antal == null ? 1 : antal, raw };
+      if (best.kat === 'reol') {
+        // "bogreol på 3 meter" → væglængde 3000 mm → 6 fag à 500 mm
+        const lm = norm(raw).match(LEN);
+        if (lm) {
+          o.b = String(Math.round(toMm(parseFloat(lm[1]), lm[2])));
+          o.antal = reolFag(o.b, best.fagB);
+        }
+      }
       if (best.kat === 'front') {
         o.modelId = modelId || prevModel || draft.modelId || ws.front_models[0]?.id;
         o.h = dims ? dims.h : best.h || '720';

@@ -36,7 +36,10 @@ export function priceLine(l, ws) {
   return {
     ...l, it, m, isFront, fc, kat: it.kat, katNavn: katNavn[it.kat] || it.kat,
     navn: it.navn, enhed: it.enhed, mat: m.navn, unit, total: unit * l.antal,
-    docNavn: isFront ? it.navn + ', ' + fc.modelNavn : it.navn
+    isReol: it.kat === 'reol',
+    docNavn: isFront ? it.navn + ', ' + fc.modelNavn
+      : it.kat === 'reol' && num(l.b) > 0 ? `${it.navn}, ${mm(num(l.b))} mm (${fmtF(l.antal)} fag à ${mm(num(it.fagB) || 500)} mm)`
+      : it.navn
   };
 }
 
@@ -79,6 +82,7 @@ export function cabinetsOf(lines, ws) {
         line: l, id: l.id, pos, navn: it.navn, mat: mats[l.matId].navn, matId: l.matId, antal: l.antal,
         h, b, d, H: num(h), B: num(b), D: num(d),
         skuffer: orDef(l.skuffer, it.skuffer != null ? String(it.skuffer) : '0'),
+        skFag: orDef(l.skFag, it.skFag || '1'),
         skH: l.skH || '', skMat: l.skMat || ''
       };
     });
@@ -222,19 +226,23 @@ export function drawers(lines, ws) {
   const lengths = cmList(st.skuffeLgd).sort((a, b) => a - b);
   const heights = cmList(st.skHoejder).sort((a, b) => a - b);
   const drawerLen = (D) => lengths.reduce((best, L) => (L < D && L > best ? L : best), 0);
-  const drawerW = (B) => Math.max(0, B - 2 * sideT - luft);
+  // Med flere skuffefag (skuffer ved siden af hinanden) deles bredden af mellemvægge.
+  const drawerW = (B, fag = 1) => Math.max(0, (B - (fag + 1) * sideT) / fag - luft);
   const autoH = (frontH) => heights.reduce((best, h) => (h <= frontH - skFr && h > best ? h : best), 0);
 
   const groups = new Map(), sizes = new Map();
   let total = 0;
   const rows = cabinetsOf(lines, ws).map((c) => {
     const n = Math.max(0, Math.round(num(c.skuffer)));
-    const len = drawerLen(c.D), w = drawerW(c.B);
+    const fag = Math.max(1, Math.min(n || 1, Math.round(num(c.skFag)) || 1));
+    const perFag = Math.ceil(n / fag);
+    const len = drawerLen(c.D), w = drawerW(c.B, fag);
     const mat = c.skMat || st.skMat;
-    const frontH = n > 0 ? c.H / n - 2 * fuge : 0;
+    const frontH = n > 0 ? c.H / perFag - 2 * fuge : 0;
     const auto = autoH(frontH);
     const manual = cmList(c.skH);
-    const hs = Array.from({ length: n }, (_, i) => (manual.length ? manual[i] ?? manual[manual.length - 1] : auto));
+    // Manuelle højder gælder ét fag og gentages i hvert fag.
+    const hs = Array.from({ length: n }, (_, i) => (manual.length ? manual[i % perFag] ?? manual[manual.length - 1] : auto));
     const nonStd = hs.some((h) => !heights.includes(h));
     const ok = len > 0 && hs.every((h) => h > 0);
     const cabs = Math.round(c.antal);
@@ -255,7 +263,7 @@ export function drawers(lines, ws) {
       });
     }
     return {
-      ...c, n, len, w, mat, total: n * cabs, auto, manual: manual.length > 0, frontH, hs, ok, nonStd
+      ...c, n, fag, len, w, mat, total: n * cabs, auto, manual: manual.length > 0, frontH, hs, ok, nonStd
     };
   });
   const sizeList = [...sizes.values()].sort((a, b) => a.mat.localeCompare(b.mat) || b.len - a.len || b.w - a.w || b.h - a.h);

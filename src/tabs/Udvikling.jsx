@@ -1,6 +1,6 @@
 // 02 Projekt: optælling af moduler, fronter, tilsætninger, gavle og sokler – med diktering.
 import { useEffect, useRef, useState } from 'react';
-import { KATS, uid } from '../lib/defaults.js';
+import { KATS, reolFag, uid } from '../lib/defaults.js';
 import { byId, fmt, num, priceLine } from '../lib/calc.js';
 import { interpret } from '../lib/dictation.js';
 import { SectionHead, CardHead, Stepper, TrashIcon, MicIcon } from '../components/ui.jsx';
@@ -24,17 +24,22 @@ export default function Udvikling({ project, ws, calc, updateProject }) {
     setItemId(id);
     const it = byId(ws.prices)[id];
     if (it?.kat === 'front') { setH(it.h || '720'); setB(it.b || '600'); }
+    if (it?.kat === 'reol') setB('');
   };
 
+  const isReol = item?.kat === 'reol';
+  const reolAntal = isReol ? reolFag(b, item.fagB) : 0;
+
   const add = () => {
-    if (!item) return;
-    const l = { id: uid('l'), itemId, matId, antal };
+    if (!item || (isReol && !reolAntal)) return;
+    const l = { id: uid('l'), itemId, matId, antal: isReol ? reolAntal : antal };
     if (item.kat === 'front') Object.assign(l, { modelId, h, b });
+    if (isReol) { l.b = b; setB(''); }
     setLines((ls) => [...ls, l]);
     setAntal(1);
   };
 
-  const preview = item ? priceLine({ itemId, matId, antal, modelId, h, b }, ws) : null;
+  const preview = item ? priceLine({ itemId, matId, antal: isReol ? reolAntal : antal, modelId, h, b }, ws) : null;
 
   return (
     <>
@@ -82,13 +87,20 @@ export default function Udvikling({ project, ws, calc, updateProject }) {
             </>
           )}
           <div className="row between">
-            <div className="row">
-              <span className="label">Antal</span>
-              <Stepper label="Antal" value={antal} onChange={setAntal} step={item && item.enhed !== 'stk' ? 0.5 : 1} />
-            </div>
+            {isReol ? (
+              <div className="row-end">
+                <div className="field" style={{ width: 200 }}><label htmlFor="rl">Væglængde</label><div className="unit"><input id="rl" className="input numeric" inputMode="decimal" placeholder="fx 1000" value={b} onChange={(e) => setB(e.target.value)} /><span>mm</span></div></div>
+                <span className="muted small" style={{ paddingBottom: 10 }}>= <span className="num strong">{reolAntal}</span> fag à {item.fagB || 500} mm</span>
+              </div>
+            ) : (
+              <div className="row">
+                <span className="label">Antal</span>
+                <Stepper label="Antal" value={antal} onChange={setAntal} step={item && item.enhed !== 'stk' ? 0.5 : 1} />
+              </div>
+            )}
             <div className="row">
               {preview && <span className="num strong">{fmt(preview.total)}</span>}
-              <button className="btn btn-primary" disabled={!item} onClick={add}>Tilføj linje</button>
+              <button className="btn btn-primary" disabled={!item || (isReol && !reolAntal)} onClick={add}>Tilføj linje</button>
             </div>
           </div>
         </div>
@@ -195,7 +207,14 @@ function Lines({ project, ws, calc, setLines }) {
                       {ws.materials.map((m) => <option key={m.id} value={m.id}>{m.navn}</option>)}
                     </select>
                   </td>
-                  <td><Stepper label="Antal" value={l.antal} step={l.enhed !== 'stk' ? 0.5 : 1} onChange={(v) => upd(l.id, { antal: v })} /></td>
+                  <td>
+                    {l.isReol ? (
+                      <div className="row" style={{ gap: 6 }}>
+                        <div className="unit" style={{ width: 120 }}><input className="input cell numeric" aria-label={'Væglængde for ' + l.navn} value={l.b || ''} onChange={(e) => upd(l.id, { b: e.target.value, antal: reolFag(e.target.value, l.it.fagB) })} /><span>mm</span></div>
+                        <span className="num small muted">{l.antal} fag</span>
+                      </div>
+                    ) : <Stepper label="Antal" value={l.antal} step={l.enhed !== 'stk' ? 0.5 : 1} onChange={(v) => upd(l.id, { antal: v })} />}
+                  </td>
                   <td className="right num">{fmt(l.unit)}</td>
                   <td className="right num strong">{fmt(l.total)}</td>
                   <td><button className="btn-icon" aria-label={'Slet ' + l.docNavn} onClick={() => del(l.id)}><TrashIcon /></button></td>
