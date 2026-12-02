@@ -62,7 +62,7 @@ export const DEFAULT_SETTINGS = {
 };
 
 export const emptyCustomer = () => ({
-  navn: '', email: '', tlf: '', adresse: '', projekt: 'Nyt projekt', deadline: '', kilde: 'Telefon', beskrivelse: ''
+  navn: '', email: '', tlf: '', adresse: '', projekt: 'Nyt projekt', henvendt: new Date().toISOString(), kilde: 'Telefon', beskrivelse: ''
 });
 
 export const uid = (p = 'x') => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);

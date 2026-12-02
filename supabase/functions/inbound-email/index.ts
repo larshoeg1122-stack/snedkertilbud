@@ -30,8 +30,9 @@ const customerFromMail = (m: ReturnType<typeof parse>) => {
   const phone = (m.body.match(/(\+45\s?)?\d{2}\s?\d{2}\s?\d{2}\s?\d{2}/) ?? [''])[0].trim();
   return {
     navn: m.from_name || m.from_email, email: m.from_email, tlf: phone, adresse: '',
-    projekt: m.subject, deadline: '', kilde: 'E-mail',
-    beskrivelse: m.body.replace(/\s+/g, ' ').trim()
+    projekt: m.subject, kilde: 'E-mail',
+    henvendt: new Date().toISOString(), // datoen hvor mailen kom ind – låst i appen
+    beskrivelse: m.body.trim() // kundens mail, uændret
   };
 };
 

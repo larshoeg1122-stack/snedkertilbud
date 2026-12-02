@@ -4,6 +4,10 @@ import { KILDER } from '../lib/defaults.js';
 import { supabaseUrl } from '../lib/supabase.js';
 import { SectionHead, CardHead, TextField, SelectField, Field } from '../components/ui.jsx';
 
+const fmtDate = (iso, withTime) => (iso
+  ? new Date(iso).toLocaleString('da-DK', withTime ? { dateStyle: 'long', timeStyle: 'short' } : { dateStyle: 'long' })
+  : '—');
+
 export default function Kunde({ project, projects, updateProject, deleteProject, mails, ws, updateSettings, createFromMail, setCurrentId }) {
   const c = project.customer || {};
   const set = (k) => (v) => updateProject(project.id, (p) => ({ ...p, customer: { ...p.customer, [k]: v } }));
@@ -11,6 +15,9 @@ export default function Kunde({ project, projects, updateProject, deleteProject,
   const [copied, setCopied] = useState(false);
   const hook = `${supabaseUrl}/functions/v1/inbound-email?token=${ws.inbox_token}`;
   const nameOf = (id) => projects.find((p) => p.id === id)?.customer?.navn;
+  // Den mail, projektet er oprettet fra (ældste mail koblet til projektet).
+  const mail = mails.filter((m) => m.project_id === project.id).sort((a, b) => a.received_at.localeCompare(b.received_at))[0];
+  const henvendt = mail?.received_at || c.henvendt || project.created_at;
 
   const copy = async () => {
     try { await navigator.clipboard.writeText(hook); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* ignore */ }
@@ -29,12 +36,29 @@ export default function Kunde({ project, projects, updateProject, deleteProject,
             <TextField label="E-mail" type="email" value={c.email} onChange={set('email')} />
             <TextField label="Telefon" type="tel" value={c.tlf} onChange={set('tlf')} />
             <TextField label="Adresse" value={c.adresse} onChange={set('adresse')} />
-            <TextField label="Ønsket deadline" type="date" value={c.deadline} onChange={set('deadline')} />
+            <div className="field">
+              <span className="label">Dato for henvendelse</span>
+              <div className="num" style={{ minHeight: 44, display: 'flex', alignItems: 'center', borderBottom: '1px dashed var(--line)' }}>
+                {fmtDate(henvendt)} <span className="muted xs" style={{ marginLeft: 8 }}>{mail ? '· da mailen kom ind' : '· da projektet blev oprettet'}</span>
+              </div>
+            </div>
             <SelectField label="Kilde" value={c.kilde} onChange={set('kilde')} options={KILDER} />
           </div>
-          <Field label="Beskrivelse">
-            {(id) => <textarea id={id} className="textarea" rows={4} value={c.beskrivelse || ''} onChange={(e) => set('beskrivelse')(e.target.value)} />}
-          </Field>
+          {mail ? (
+            <div className="field">
+              <span className="label">Kundens mail</span>
+              <div className="tile" style={{ gap: 4 }}>
+                <span className="small"><span className="muted">Fra:</span> {mail.from_name ? mail.from_name + ' <' + mail.from_email + '>' : mail.from_email}</span>
+                <span className="small"><span className="muted">Emne:</span> {mail.subject || '(uden emne)'}</span>
+                <span className="small"><span className="muted">Modtaget:</span> {fmtDate(mail.received_at, true)}</span>
+                <div style={{ whiteSpace: 'pre-wrap', marginTop: 10, lineHeight: 1.55 }}>{mail.body || c.beskrivelse}</div>
+              </div>
+            </div>
+          ) : (
+            <Field label="Beskrivelse (fx noter fra telefonsamtale)">
+              {(id) => <textarea id={id} className="textarea" rows={6} value={c.beskrivelse || ''} onChange={(e) => set('beskrivelse')(e.target.value)} />}
+            </Field>
+          )}
           <div className="row">
             <button className="btn btn-sm btn-ghost" style={{ color: 'var(--danger)' }}
               onClick={() => { if (confirm('Slet projektet "' + (c.projekt || '') + '"? Det kan ikke fortrydes.')) deleteProject(project.id); }}>

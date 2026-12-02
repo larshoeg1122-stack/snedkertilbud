@@ -128,7 +128,7 @@ export function useStore(session) {
     const phone = ((mail.body || '').match(/(\+45\s?)?\d{2}\s?\d{2}\s?\d{2}\s?\d{2}/) || [''])[0].trim();
     const p = await createProject({
       ...emptyCustomer(), navn: mail.from_name || mail.from_email, email: mail.from_email || '', tlf: phone,
-      projekt: mail.subject || 'Henvendelse', kilde: 'E-mail', beskrivelse: (mail.body || '').replace(/\s+/g, ' ').trim()
+      projekt: mail.subject || 'Henvendelse', kilde: 'E-mail', henvendt: mail.received_at, beskrivelse: (mail.body || '').trim()
     });
     if (!p) return;
     const { error } = await supabase.from('inbox_mails').update({ project_id: p.id }).eq('id', mail.id);
