@@ -157,6 +157,7 @@ a { color: var(--ink); }
 .cal-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cal-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; display: inline-block; }
 .cal-dot.ring { background: transparent; border: 2px solid; }
+.cal-legend { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 8px 18px; padding: 14px 24px 18px; }
 @media (max-width: 760px) { .cal-day { min-height: 64px; } .cal-txt { display: none; } }
 .kat-card { min-height: 96px; padding: 14px; justify-content: space-between; gap: 8px; }
 .kat-card .big { font-size: 28px; font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; }

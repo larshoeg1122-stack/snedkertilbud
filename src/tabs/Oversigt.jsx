@@ -112,7 +112,7 @@ function Kalender({ events, valgtId, onVaelg }) {
           );
         })}
       </div>
-      <div className="card-pad row" style={{ gap: 14, paddingTop: 12 }}>
+      <div className="cal-legend">
         {STATUSES.map((s, i) => <span key={s} className="row xs" style={{ gap: 5 }}><span className="cal-dot" style={{ background: TRIN_FARVE[i] }} />{kortNavn(s)}</span>)}
         <span className="row xs" style={{ gap: 5 }}><span className="cal-dot ring" style={{ borderColor: BETALT_FARVE }} />Rate betalt</span>
       </div>
