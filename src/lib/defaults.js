@@ -9,7 +9,7 @@ export const KATS = [
 ];
 
 export const STATUSES = ['Henvendelse', 'Overslagstilbud', 'Opmåling', 'Tilbud sendt', 'Accepteret', 'I produktion'];
-export const KILDER = ['Telefon', 'E-mail', 'Hjemmeside', 'Værkstedet', 'Anbefaling'];
+export const KILDER = ['Telefon', 'Mundtlig', 'E-mail', 'Hjemmeside', 'Værkstedet', 'Anbefaling'];
 export const DRAWER_MATERIALS = ['Egetræ', 'Røget eg', 'Valnød', 'Ahorn'];
 
 export const DEFAULT_MATERIALS = [

@@ -1,6 +1,6 @@
 // 01 Kunde: kundeoplysninger og e-mail-indbakke koblet til "Henvendelse".
 import { useState } from 'react';
-import { KILDER, STATUSES } from '../lib/defaults.js';
+import { KILDER, STATUSES, emptyCustomer } from '../lib/defaults.js';
 import { computeProject, fmt } from '../lib/calc.js';
 import { supabaseUrl } from '../lib/supabase.js';
 import { SectionHead, CardHead, TextField, SelectField, Field } from '../components/ui.jsx';
@@ -10,11 +10,49 @@ const fmtDate = (iso, withTime) => (iso
   : '—');
 const fmtShort = (iso) => (iso ? new Date(iso).toLocaleDateString('da-DK', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 
-export default function Kunde({ project, projects, updateProject, deleteProject, mails, ws, updateSettings, createFromMail, setCurrentId }) {
+// Ny henvendelse fra telefon, mundtligt osv. Datoen sættes automatisk til i dag.
+function NewInquiry({ onCreate, onCancel }) {
+  const [f, setF] = useState({ navn: '', tlf: '', email: '', adresse: '', projekt: '', kilde: 'Telefon', beskrivelse: '' });
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    await onCreate({ ...emptyCustomer(), ...f, projekt: f.projekt || 'Henvendelse', henvendt: new Date().toISOString() });
+    setBusy(false);
+  };
+  return (
+    <form className="card-pad" onSubmit={submit} style={{ borderBottom: '1px solid var(--line-soft)', background: 'var(--paper)' }}>
+      <div className="row" role="group" aria-label="Hvordan kom henvendelsen">
+        {KILDER.filter((k) => k !== 'E-mail').map((k) => (
+          <button type="button" key={k} className="chip" aria-pressed={f.kilde === k} onClick={() => set('kilde')(k)}>{k}</button>
+        ))}
+      </div>
+      <div className="grid g2">
+        <TextField label="Navn" value={f.navn} onChange={set('navn')} />
+        <TextField label="Telefon" type="tel" value={f.tlf} onChange={set('tlf')} />
+        <TextField label="Projekt" placeholder="Fx køkken, garderobe" value={f.projekt} onChange={set('projekt')} />
+        <TextField label="E-mail" type="email" value={f.email} onChange={set('email')} />
+        <TextField label="Adresse" value={f.adresse} onChange={set('adresse')} />
+      </div>
+      <Field label="Hvad sagde kunden?">
+        {(id) => <textarea id={id} className="textarea" rows={4} value={f.beskrivelse} onChange={(e) => set('beskrivelse')(e.target.value)} />}
+      </Field>
+      <div className="row">
+        <button className="btn btn-primary" disabled={busy || !f.navn.trim()}>{busy ? 'Opretter …' : 'Opret henvendelse'}</button>
+        <button type="button" className="btn btn-ghost" onClick={onCancel}>Annullér</button>
+        <span className="muted small">Dato for henvendelse bliver i dag.</span>
+      </div>
+    </form>
+  );
+}
+
+export default function Kunde({ project, projects, updateProject, deleteProject, mails, ws, updateSettings, createFromMail, createProject, setCurrentId }) {
   const c = project.customer || {};
   const set = (k) => (v) => updateProject(project.id, (p) => ({ ...p, customer: { ...p.customer, [k]: v } }));
   const [open, setOpen] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [adding, setAdding] = useState(false);
   const hook = `${supabaseUrl}/functions/v1/inbound-email?token=${ws.inbox_token}`;
   const nameOf = (id) => projects.find((p) => p.id === id)?.customer?.navn;
   // Den mail, projektet er oprettet fra (ældste mail koblet til projektet).
@@ -43,7 +81,14 @@ export default function Kunde({ project, projects, updateProject, deleteProject,
       <SectionHead del="1" title="Kunde & henvendelse" lead="Første kontakt med kunden. Mails til værkstedets indbakke lander automatisk her som nye henvendelser." />
 
       <section className="card">
-        <CardHead title="Henvendelser">{list.length} projekter · klik for at åbne</CardHead>
+        <div className="card-head">
+          <h2 className="h2">Henvendelser</h2>
+          <div className="row" style={{ gap: 12 }}>
+            <span className="muted small">{list.length} projekter · klik for at åbne</span>
+            {!adding && <button className="btn btn-sm btn-primary" onClick={() => setAdding(true)}>+ Ny henvendelse</button>}
+          </div>
+        </div>
+        {adding && <NewInquiry onCancel={() => setAdding(false)} onCreate={async (cust) => { await createProject(cust); setAdding(false); }} />}
         <div className="scroll">
           <table className="tbl">
             <thead><tr><th>Dato</th><th>Kunde</th><th>Projekt</th><th>Status</th><th className="right">Tilbud inkl. moms</th></tr></thead>
