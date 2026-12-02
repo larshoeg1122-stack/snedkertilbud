@@ -41,7 +41,8 @@ export function priceLine(l, ws) {
 }
 
 export function computeProject(lines, ws) {
-  const rows = (lines || []).map((l) => priceLine(l, ws)).filter(Boolean);
+  // Position = linjens nummer i projektet (1, 2, 3 …) – går igen i tilbud, skæreliste og skuffer.
+  const rows = (lines || []).map((l, i) => { const r = priceLine(l, ws); return r && { ...r, pos: i + 1 }; }).filter(Boolean);
   const st = ws.settings;
   const elementer = rows.reduce((a, l) => a + l.total, 0);
   const avance = (elementer * num(st.avance)) / 100;
@@ -67,14 +68,15 @@ export function cabinetsOf(lines, ws) {
   const prices = byId(ws.prices);
   const mats = byId(ws.materials);
   return (lines || [])
-    .filter((l) => prices[l.itemId]?.kat === 'modul' && mats[l.matId])
-    .map((l) => {
+    .map((l, i) => ({ l, pos: i + 1 }))
+    .filter(({ l }) => prices[l.itemId]?.kat === 'modul' && mats[l.matId])
+    .map(({ l, pos }) => {
       const it = prices[l.itemId];
       const h = orDef(l.h, it.h || '720');
       const b = orDef(l.b, it.b || '600');
       const d = orDef(l.d, it.d || ws.settings.dybde);
       return {
-        line: l, id: l.id, navn: it.navn, mat: mats[l.matId].navn, matId: l.matId, antal: l.antal,
+        line: l, id: l.id, pos, navn: it.navn, mat: mats[l.matId].navn, matId: l.matId, antal: l.antal,
         h, b, d, H: num(h), B: num(b), D: num(d),
         skuffer: orDef(l.skuffer, it.skuffer != null ? String(it.skuffer) : '0'),
         skH: l.skH || '', skMat: l.skMat || ''
@@ -135,10 +137,10 @@ export function cutting(lines, ws) {
     const out = [], tb = Math.max(0, c.B - fr);
     for (let i = 0; i < n; i++) {
       out.push(
-        { w: c.H, h: c.D, label: 'Side', cab: c.navn, kind: 'side' },
-        { w: c.H, h: c.D, label: 'Side', cab: c.navn, kind: 'side' },
-        { w: tb, h: c.D, label: 'Top', cab: c.navn, kind: 'tb' },
-        { w: tb, h: c.D, label: 'Bund', cab: c.navn, kind: 'tb' }
+        { w: c.H, h: c.D, label: 'Side', cab: c.navn, pos: c.pos, kind: 'side' },
+        { w: c.H, h: c.D, label: 'Side', cab: c.navn, pos: c.pos, kind: 'side' },
+        { w: tb, h: c.D, label: 'Top', cab: c.navn, pos: c.pos, kind: 'tb' },
+        { w: tb, h: c.D, label: 'Bund', cab: c.navn, pos: c.pos, kind: 'tb' }
       );
     }
     return out.filter((p) => p.w > 0 && p.h > 0);
@@ -150,7 +152,7 @@ export function cutting(lines, ws) {
     const parts = cabinets.filter((c) => c.matId === mid).flatMap((c) => partsFor(c, Math.round(c.antal)));
     partCount += parts.length;
     const res = pack(parts, PW, PH, kerf, rot);
-    res.tooBig.forEach((p) => tooBig.push(`${p.label} til ${p.cab}: ${mm(p.w)} × ${mm(p.h)} mm er større end pladen`));
+    res.tooBig.forEach((p) => tooBig.push(`Pos. ${p.pos} ${p.label.toLowerCase()} (${p.cab}): ${mm(p.w)} × ${mm(p.h)} mm er større end pladen`));
     matSummary.push(res.plates.length + ' ' + mats[mid].navn.toLowerCase());
     for (const pl of res.plates) {
       const used = pl.parts.reduce((a, p) => a + p.pw * p.ph, 0);
@@ -164,8 +166,8 @@ export function cutting(lines, ws) {
     for (const c of cabinets.filter((x) => x.matId === mid)) {
       const n = Math.round(c.antal), tb = Math.max(0, c.B - fr);
       for (const [del, L] of [['Side', c.H], ['Top/bund', tb]]) {
-        const key = [del, c.navn, L, c.D, mid].join('|');
-        if (!cutMap.has(key)) cutMap.set(key, { del, cab: c.navn, L, W: c.D, mat: mats[mid].navn, antal: 0 });
+        const key = [c.pos, del].join('|');
+        if (!cutMap.has(key)) cutMap.set(key, { pos: c.pos, del, cab: c.navn, L, W: c.D, mat: mats[mid].navn, antal: 0 });
         cutMap.get(key).antal += 2 * n;
       }
     }
@@ -176,7 +178,7 @@ export function cutting(lines, ws) {
     return { ...c, perPlate: n && !res.tooBig.length ? fmtF(Math.round((10 / n) * 10) / 10) : '–', for10: n ? n + ' plader' : '–' };
   });
   return {
-    PW, PH, rot, cabinets, cabRows, plates, tooBig, cutRows: [...cutMap.values()],
+    PW, PH, rot, cabinets, cabRows, plates, tooBig, cutRows: [...cutMap.values()].sort((a, b) => a.pos - b.pos),
     summary: {
       plates: plates.length, parts: partCount, matLine: matSummary.join(' · ') || 'ingen',
       util: plateArea ? Math.round((usedArea / plateArea) * 100) : 0,
@@ -215,9 +217,10 @@ export function drawers(lines, ws) {
     if (n * cabs > 0) {
       total += n * cabs;
       const key = [c.B, c.H, c.D, mat, hs.join('-'), len, w].join('|');
-      if (!groups.has(key)) groups.set(key, { antal: 0, names: [], B: c.B, H: c.H, D: c.D, mat, byH, len, w, n });
+      if (!groups.has(key)) groups.set(key, { antal: 0, names: [], pos: [], B: c.B, H: c.H, D: c.D, mat, byH, len, w, n });
       const g = groups.get(key);
       g.antal += cabs;
+      g.pos.push(c.pos);
       if (!g.names.includes(c.navn)) g.names.push(c.navn);
       byH.forEach((d) => {
         const k = [w, d.h, len, mat].join('|');

@@ -7,6 +7,13 @@ export default function Skaereliste({ project, ws, updateProject, updateSettings
   const st = ws.settings;
   const res = useMemo(() => cutting(project.lines, ws), [project.lines, ws]);
   const s = (k) => (v) => updateSettings({ [k]: v });
+  // Kontrol: hver position skal have 4 dele (2 sider, top, bund) pr. modul på pladerne.
+  const check = useMemo(() => {
+    const placed = {};
+    res.plates.forEach((p) => p.parts.forEach((x) => { placed[x.pos] = (placed[x.pos] || 0) + 1; }));
+    const list = res.cabinets.map((c) => ({ pos: c.pos, expected: 4 * Math.round(c.antal), placed: placed[c.pos] || 0 }));
+    return { list, missing: list.filter((c) => c.placed < c.expected) };
+  }, [res]);
   const updLine = (id, patch) => updateProject(project.id, (p) => ({ ...p, lines: p.lines.map((l) => (l.id === id ? { ...l, ...patch } : l)) }));
 
   return (
@@ -44,10 +51,11 @@ export default function Skaereliste({ project, ws, updateProject, updateSettings
         {res.cabRows.length === 0 ? <p className="muted small" style={{ padding: 24, margin: 0 }}>Ingen moduler i projektet endnu.</p> : (
           <div className="scroll">
             <table className="tbl">
-              <thead><tr><th>Modul</th><th>Materiale</th><th className="right">Antal</th><th className="right">H mm</th><th className="right">B mm</th><th className="right">D mm</th><th className="right">Moduler pr. plade</th></tr></thead>
+              <thead><tr><th>Pos.</th><th>Modul</th><th>Materiale</th><th className="right">Antal</th><th className="right">H mm</th><th className="right">B mm</th><th className="right">D mm</th><th className="right">Moduler pr. plade</th></tr></thead>
               <tbody>
                 {res.cabRows.map((c) => (
                   <tr key={c.id}>
+                    <td className="num strong" style={{ width: 56 }}>{c.pos}</td>
                     <td>{c.navn}</td>
                     <td>{c.mat}</td>
                     <td className="right num">{c.antal}</td>
@@ -66,13 +74,13 @@ export default function Skaereliste({ project, ws, updateProject, updateSettings
       </section>
 
       <section className="card">
-        <CardHead title="Skæreliste">Samlet pr. mål</CardHead>
+        <CardHead title="Skæreliste">Pr. position</CardHead>
         <div className="scroll">
           <table className="tbl">
-            <thead><tr><th>Del</th><th>Modul</th><th>Materiale</th><th className="right">Længde</th><th className="right">Bredde</th><th className="right">Antal</th></tr></thead>
+            <thead><tr><th>Pos.</th><th>Del</th><th>Modul</th><th>Materiale</th><th className="right">Længde</th><th className="right">Bredde</th><th className="right">Antal</th></tr></thead>
             <tbody>
               {res.cutRows.map((r, i) => (
-                <tr key={i}><td>{r.del}</td><td>{r.cab}</td><td>{r.mat}</td><td className="right num">{mm(r.L)}</td><td className="right num">{mm(r.W)}</td><td className="right num strong">{r.antal}</td></tr>
+                <tr key={i}><td className="num strong" style={{ width: 56 }}>{r.pos}</td><td>{r.del}</td><td>{r.cab}</td><td>{r.mat}</td><td className="right num">{mm(r.L)}</td><td className="right num">{mm(r.W)}</td><td className="right num strong">{r.antal}</td></tr>
               ))}
             </tbody>
           </table>
@@ -82,14 +90,17 @@ export default function Skaereliste({ project, ws, updateProject, updateSettings
       {res.plates.length > 0 && (
         <section className="stack" style={{ gap: 14 }}>
           <div className="row between"><h2 className="h2">Pladeudlægning</h2><span className="muted small">{mm(res.PW)} × {mm(res.PH)} mm</span></div>
+          {check.missing.length === 0
+            ? <div className="ok">✓ Alle positioner er lagt ud: {check.list.map((c) => `pos. ${c.pos} (${c.placed} dele)`).join(' · ')}</div>
+            : <div className="warn">Mangler på pladerne: {check.missing.map((c) => `pos. ${c.pos} – ${c.placed} af ${c.expected} dele`).join(' · ')}</div>}
           <div className="plates">
             {res.plates.map((p) => (
               <figure key={p.nr} style={{ margin: 0 }} className="stack">
                 <div className="plate" style={{ aspectRatio: res.PW + ' / ' + res.PH }}>
                   {p.parts.map((x, i) => (
-                    <div key={i} className={'part ' + x.kind} title={`${x.label} · ${x.cab} · ${mm(x.w)} × ${mm(x.h)}`}
+                    <div key={i} className={'part ' + x.kind} title={`Pos. ${x.pos} · ${x.label} · ${x.cab} · ${mm(x.w)} × ${mm(x.h)}`}
                       style={{ left: (x.x / res.PW) * 100 + '%', top: (x.y / res.PH) * 100 + '%', width: (x.pw / res.PW) * 100 + '%', height: (x.ph / res.PH) * 100 + '%' }}>
-                      <span>{x.label}</span><span className="num">{mm(x.w)}×{mm(x.h)}</span>
+                      <span><span className="pos-tag">{x.pos}</span> {x.label}</span><span className="num">{mm(x.w)}×{mm(x.h)}</span>
                     </div>
                   ))}
                 </div>

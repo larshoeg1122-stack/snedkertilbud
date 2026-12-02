@@ -181,10 +181,11 @@ function Lines({ project, ws, calc, setLines }) {
       ) : (
         <div className="scroll">
           <table className="tbl">
-            <thead><tr><th>Element</th><th>Materiale</th><th>Antal</th><th className="right">Stk.-pris</th><th className="right">I alt</th><th><span className="sr-only">Slet</span></th></tr></thead>
+            <thead><tr><th>Pos.</th><th>Element</th><th>Materiale</th><th>Antal</th><th className="right">Stk.-pris</th><th className="right">I alt</th><th><span className="sr-only">Slet</span></th></tr></thead>
             <tbody>
               {calc.rows.map((l) => (
                 <tr key={l.id}>
+                  <td className="num strong" style={{ width: 56 }}>{l.pos}</td>
                   <td>
                     <div>{l.docNavn}</div>
                     <div className="muted xs">{l.katNavn}{l.isFront && ' · skab ' + l.fc.skab + ' → låge ' + l.fc.laage}</div>

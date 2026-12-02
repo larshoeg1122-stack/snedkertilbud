@@ -5,6 +5,7 @@ import { drawers, mm } from '../lib/calc.js';
 import { SectionHead, CardHead, TextField, SelectField } from '../components/ui.jsx';
 
 const cm = (v) => mm(v / 10);
+const posTxt = (list) => 'Pos. ' + list.join(', ');
 
 export default function Skuffer({ project, ws, updateProject, updateSettings }) {
   const st = ws.settings;
@@ -17,7 +18,7 @@ export default function Skuffer({ project, ws, updateProject, updateSettings }) 
     `Skuffebestilling – ${project.customer?.projekt || ''} (${project.customer?.navn || ''})`,
     `Indvendige mål (bredde × højde × dybde), cm`,
     '',
-    ...res.groups.map((g) => `• ${g.antal} × kabinet ${mm(g.B)} × ${mm(g.H)} × ${mm(g.D)} mm, ${g.mat}: ` +
+    ...res.groups.map((g) => `• ${posTxt(g.pos)}: ${g.antal} × kabinet ${mm(g.B)} × ${mm(g.H)} × ${mm(g.D)} mm, ${g.mat}: ` +
       g.byH.map((d) => `${d.count * g.antal} stk. ${cm(g.w)} × ${cm(d.h)} × ${cm(g.len)}`).join(', ')),
     '',
     'Samlet:',
@@ -55,10 +56,11 @@ export default function Skuffer({ project, ws, updateProject, updateSettings }) 
         {res.rows.length === 0 ? <p className="muted small" style={{ padding: 24, margin: 0 }}>Ingen moduler i projektet endnu.</p> : (
           <div className="scroll">
             <table className="tbl">
-              <thead><tr><th>Modul</th><th className="right">Antal</th><th className="right">Skuffer</th><th>Højder (cm, manuelt)</th><th>Materiale</th><th>Indvendige mål</th></tr></thead>
+              <thead><tr><th>Pos.</th><th>Modul</th><th className="right">Antal</th><th className="right">Skuffer</th><th>Højder (cm, manuelt)</th><th>Materiale</th><th>Indvendige mål</th></tr></thead>
               <tbody>
                 {res.rows.map((r) => (
                   <tr key={r.id}>
+                    <td className="num strong" style={{ width: 56 }}>{r.pos}</td>
                     <td><div>{r.navn}</div><div className="muted xs num">{mm(r.B)} × {mm(r.H)} × {mm(r.D)} mm</div></td>
                     <td className="right num">{r.antal}</td>
                     <td style={{ width: 80 }}><input className="input cell numeric" aria-label={'Skuffer i ' + r.navn} value={r.skuffer} onChange={(e) => updLine(r.id, { skuffer: e.target.value })} /></td>
@@ -90,6 +92,7 @@ export default function Skuffer({ project, ws, updateProject, updateSettings }) 
               <ul className="stack" style={{ margin: 0, paddingLeft: 18, gap: 10 }}>
                 {res.groups.map((g, i) => (
                   <li key={i}>
+                    <span className="pos-tag" style={{ fontSize: 12, padding: '1px 7px', marginRight: 8 }}>{posTxt(g.pos)}</span>
                     <span className="strong num">{g.antal} × kabinet {mm(g.B)} × {mm(g.H)} × {mm(g.D)} mm</span> <span className="muted">· {g.names.join(', ')} · {g.mat}</span>
                     <ul style={{ paddingLeft: 18, marginTop: 4 }}>
                       {g.byH.map((d) => <li key={d.h} className="num small">{d.count * g.antal} stk. {cm(g.w)} × {cm(d.h)} × {cm(g.len)} cm</li>)}

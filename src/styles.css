@@ -131,6 +131,8 @@ a { color: var(--ink); }
 /* ---------- dokument (tilbud/faktura) ---------- */
 .paper { background: var(--paper); border: 1px solid var(--line); border-radius: 2px; box-shadow: 0 12px 32px rgba(26, 23, 20, 0.06); padding: 56px 64px; display: flex; flex-direction: column; gap: 32px; max-width: 860px; width: 100%; align-self: center; }
 .doc-lines > div { display: grid; grid-template-columns: minmax(0, 1fr) 90px 120px 120px; gap: 12px; padding: 8px 0; border-bottom: 1px solid #E8E2D8; font-size: 14px; }
+.doc-lines.with-pos > div { grid-template-columns: 40px minmax(0, 1fr) 90px 120px 120px; }
+.pos-tag { display: inline-block; min-width: 22px; padding: 0 5px; border-radius: 2px; background: var(--ink); color: #fff; font-size: 10px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
 .totals { width: 100%; max-width: 400px; margin-left: auto; font-size: 14px; }
 .totals > div { display: flex; justify-content: space-between; padding: 6px 0; }
 @media (max-width: 760px) { .paper { padding: 28px 20px; } }

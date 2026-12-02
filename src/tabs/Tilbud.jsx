@@ -65,10 +65,11 @@ export default function Tilbud({ project, ws, calc }) {
             </div>
           </>
         ) : (
-          <div className="doc-lines">
-            <div className="muted xs" style={{ textTransform: 'uppercase', letterSpacing: '0.04em' }}><span>Beskrivelse</span><span className="right">Antal</span><span className="right">Stk.-pris</span><span className="right">Beløb</span></div>
+          <div className="doc-lines with-pos">
+            <div className="muted xs" style={{ textTransform: 'uppercase', letterSpacing: '0.04em' }}><span>Pos.</span><span>Beskrivelse</span><span className="right">Antal</span><span className="right">Stk.-pris</span><span className="right">Beløb</span></div>
             {calc.rows.map((l) => (
               <div key={l.id}>
+                <span className="num">{l.pos}</span>
                 <span>
                   {l.docNavn} · {l.mat}
                   {l.isFront && <span className="muted xs" style={{ display: 'block' }}>Lågemål {l.fc.laage} (skab {l.fc.skab})</span>}
@@ -78,8 +79,8 @@ export default function Tilbud({ project, ws, calc }) {
                 <span className="num right">{fmt(l.total * (1 + Number(st.avance || 0) / 100))}</span>
               </div>
             ))}
-            <div><span>Montage, {st.montageTimer} timer à {fmt(Number(st.timepris))}</span><span /><span /><span className="num right">{fmt(t.montage)}</span></div>
-            <div><span>Levering</span><span /><span /><span className="num right">{fmt(t.levering)}</span></div>
+            <div><span /><span>Montage, {st.montageTimer} timer à {fmt(Number(st.timepris))}</span><span /><span /><span className="num right">{fmt(t.montage)}</span></div>
+            <div><span /><span>Levering</span><span /><span /><span className="num right">{fmt(t.levering)}</span></div>
           </div>
         )}
 
