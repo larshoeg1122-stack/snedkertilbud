@@ -3,8 +3,9 @@
 import { uid } from './defaults.js';
 
 const NUM = { en: 1, et: 1, 'én': 1, to: 2, tre: 3, fire: 4, fem: 5, seks: 6, syv: 7, otte: 8, ni: 9, ti: 10, elleve: 11, tolv: 12, tretten: 13, fjorten: 14, femten: 15, seksten: 16, sytten: 17, atten: 18, nitten: 19, tyve: 20, halvanden: 1.5, tredive: 30 };
-const SYN = { kabinet: 'underskab', kabinetter: 'underskab', kabinettet: 'underskab', kabinetterne: 'underskab', skab: 'underskab', skabe: 'underskab', skabet: 'underskab', skabene: 'underskab', underskabe: 'underskab', højskabe: 'højskab', skuffe: 'skuffer', korpusser: 'modul', moduler: 'modul', sokler: 'sokkel', soklen: 'sokkel', dør: 'låge', døre: 'låge', låger: 'låge', lågen: 'låge', lågerne: 'låge', fronter: 'front', gavle: 'gavl', gavlen: 'gavl', tilsætninger: 'tilsætning', paslister: 'pasliste', meter: 'lbm', m: 'lbm', hjørneskab: 'hjørnemodul', vask: 'vaskemodul', vaskeskab: 'vaskemodul', reol: 'hyldemodul', hylder: 'hyldemodul' };
-const STOP = new Set(['i', 'til', 'med', 'og', 'stk', 'styk', 'stykker', 'cm', 'x', 'af', 'på', 'en', 'et', 'samme', 'som', 'de', 'der', 'lbm', 'løbende', 'gerne', 'vi', 'skal', 'bruge', 'have', 'mere', 'ekstra', 'plus', 'så', 'lige', 'også', 'alle', 'dem', 'den', 'det', 'ca', 'cirka', 'omkring', 'jeg', 'vil', 'tilføj', 'tilføje', 'læg', 'ind']);
+const SYN = { kabinet: 'underskab', kabinetter: 'underskab', kabinettet: 'underskab', kabinetterne: 'underskab', skab: 'underskab', skabe: 'underskab', skabet: 'underskab', skabene: 'underskab', underskabe: 'underskab', højskabe: 'højskab', åbne: 'åbent', åben: 'åbent', åbnet: 'åbent', pocketdoor: 'pocket', pocketdoors: 'pocket', doors: 'door', skuffe: 'skuffer', korpusser: 'modul', moduler: 'modul', sokler: 'sokkel', soklen: 'sokkel', dør: 'låge', døre: 'låge', låger: 'låge', lågen: 'låge', lågerne: 'låge', fronter: 'front', gavle: 'gavl', gavlen: 'gavl', tilsætninger: 'tilsætning', paslister: 'pasliste', meter: 'lbm', m: 'lbm', hjørneskab: 'hjørnemodul', vask: 'vaskemodul', vaskeskab: 'vaskemodul', reol: 'hyldemodul', hylder: 'hyldemodul' };
+const REQ = ['åbent', 'pocket'];
+const STOP =new Set(['i', 'til', 'med', 'og', 'stk', 'styk', 'stykker', 'cm', 'x', 'af', 'på', 'en', 'et', 'samme', 'som', 'de', 'der', 'lbm', 'løbende', 'gerne', 'vi', 'skal', 'bruge', 'have', 'mere', 'ekstra', 'plus', 'så', 'lige', 'også', 'alle', 'dem', 'den', 'det', 'ca', 'cirka', 'omkring', 'jeg', 'vil', 'tilføj', 'tilføje', 'læg', 'ind']);
 const KAT = { modul: ['modul', 'skab', 'korpus'], front: ['låge', 'front'], tilsaetning: ['tilsætning', 'pasliste'], gavl: ['gavl'], sokkel: ['sokkel'] };
 const UNIT = ['stk', 'styk', 'stykker', 'meter', 'm', 'lbm', 'løbende'];
 const MAT_ALIAS = { eg: ['eg', 'egetræ', 'olieret eg', 'massiv eg'], valnod: ['valnød', 'valnødde', 'valnøddetræ'], rodeg: ['rødeg', 'rød eg'], malet: ['malet', 'mdf', 'sprøjtemalet', 'malede'], laminat: ['laminat', 'melamin', 'hvid laminat'], linoleum: ['linoleum', 'lino', 'møbellinoleum'] };
@@ -57,7 +58,10 @@ export function interpret(input, ws, draft) {
       if (isNum(toks[i]) && UNIT.includes(toks[i + 1])) { antal = val(toks[i]); idx = i; }
     }
     for (let i = 0; i < toks.length && antal == null; i++) {
-      if (isNum(toks[i]) && toks[i - 1] !== 'x' && toks[i + 1] !== 'x' && toks[i + 1] !== 'cm') { antal = val(toks[i]); idx = i; }
+      // Et tal lige efter et skabsnavn eller "på" er bredden (fx "højskab 120"), ikke antallet.
+      const prev = toks[i - 1];
+      const countPos = prev == null || (STOP.has(prev) && prev !== 'på');
+      if (isNum(toks[i]) && countPos && prev !== 'x' && toks[i + 1] !== 'x' && toks[i + 1] !== 'cm') { antal = val(toks[i]); idx = i; }
     }
     const mat = findBest(text, ws.materials, MAT_ALIAS);
     const modelId = findBest(text, ws.front_models, MODEL_ALIAS);
@@ -68,6 +72,8 @@ export function interpret(input, ws, draft) {
       const ptoks = norm(p.navn).split(' ').filter((t) => t && !STOP.has(t));
       const hits = ptoks.filter((pt) => ctoks.some((c) => tokMatch(pt, c)));
       if (!hits.some((h) => !/^\d/.test(h))) continue;
+      // "åbent"/"pocket" skal siges, ellers vælges det almindelige skab
+      if (REQ.some((r) => ptoks.includes(r) && !ctoks.includes(r))) continue;
       const exact = hits.filter((pt) => ctoks.includes(pt)).length;
       const bonus = ctoks.some((c) => (KAT[p.kat] || []).some((k) => tokMatch(k, c))) ? 0.5 : 0;
       const sc = hits.length + 0.2 * exact + bonus - 0.01 * (ptoks.length - hits.length);

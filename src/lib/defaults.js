@@ -28,7 +28,15 @@ export const DEFAULT_FRONT_MODELS = [
 ];
 
 // Modulgrupper i prislisten (rækkefølge = visningsrækkefølge).
-export const MODUL_GRUPPER = ['Underskabe', 'Højskabe'];
+export const MODUL_GRUPPER = ['Underskabe', 'Åbne underskabe', 'Højskabe', 'Åbne højskabe', 'Pocket Doors'];
+// Til "+ ny"-knappen i prislisten: entalsnavn, standardhøjde og låger pr. gruppe.
+export const GRUPPE_INFO = {
+  'Underskabe': { ental: 'Underskab', h: '800', laager: '1' },
+  'Åbne underskabe': { ental: 'Åbent underskab', h: '800', laager: '0' },
+  'Højskabe': { ental: 'Højskab', h: '2000', laager: '1' },
+  'Åbne højskabe': { ental: 'Åbent højskab', h: '2000', laager: '0' },
+  'Pocket Doors': { ental: 'Pocket door-skab', h: '2000', laager: '2' }
+};
 
 // Mål i mm: b = bredde, h = højde, d = dybde. Priser er eksempler – ret dem i Prislisten.
 const modul = (id, gruppe, navn, b, h, pris, skuffer, laager) =>
@@ -43,9 +51,19 @@ export const DEFAULT_MODULES = [
   modul('u40s2', 'Underskabe', 'Underskab 40, 2 skuffer', '400', '800', '2500', '2', '0'),
   modul('u40s3', 'Underskabe', 'Underskab 40, 3 skuffer', '400', '800', '2900', '3', '0'),
   modul('u40l1', 'Underskabe', 'Underskab 40, 1 låge', '400', '800', '1850', '0', '1'),
-  modul('h60', 'Højskabe', 'Højskab 60', '600', '2000', '4200', '0', '1')
+  modul('ua40', 'Åbne underskabe', 'Åbent underskab 40', '400', '800', '1500', '0', '0'),
+  modul('ua60', 'Åbne underskabe', 'Åbent underskab 60', '600', '800', '1800', '0', '0'),
+  modul('ua120', 'Åbne underskabe', 'Åbent underskab 120', '1200', '800', '2800', '0', '0'),
+  modul('h40', 'Højskabe', 'Højskab 40, 1 låge', '400', '2000', '3600', '0', '1'),
+  modul('h60', 'Højskabe', 'Højskab 60, 1 låge', '600', '2000', '4200', '0', '1'),
+  modul('h120', 'Højskabe', 'Højskab 120, 2 låger', '1200', '2000', '6900', '0', '2'),
+  modul('ha40', 'Åbne højskabe', 'Åbent højskab 40', '400', '2000', '3000', '0', '0'),
+  modul('ha60', 'Åbne højskabe', 'Åbent højskab 60', '600', '2000', '3500', '0', '0'),
+  modul('ha120', 'Åbne højskabe', 'Åbent højskab 120', '1200', '2000', '5600', '0', '0'),
+  modul('pd60', 'Pocket Doors', 'Pocket door-skab 60', '600', '2000', '7500', '0', '1'),
+  modul('pd100', 'Pocket Doors', 'Pocket door-skab 100', '1000', '2000', '9800', '0', '2')
 ];
-export const CATALOG_VERSION = 3;
+export const CATALOG_VERSION = 4;
 
 export const DEFAULT_PRICES = [
   ...DEFAULT_MODULES,
@@ -70,7 +88,7 @@ export const DEFAULT_SETTINGS = {
   skHoejder: '8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40',
   skFradrag: '40', skMat: 'Egetræ',
   inboxAuto: true,
-  catalogVersion: 3,
+  catalogVersion: 4,
   firma: '[DIT FIRMANAVN] Snedkeri', firmaInfo: '[Adresse] · CVR [00000000]', firmaKontakt: '[telefon] · [e-mail]',
   bank: 'Reg. [0000] · Konto [0000000000]'
 };

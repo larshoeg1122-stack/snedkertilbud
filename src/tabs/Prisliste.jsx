@@ -1,5 +1,5 @@
 // 03 Prisliste: faste priser for moduler, fronter (modeller pr. m²), tilsætninger, gavle og sokler.
-import { KATS, MODUL_GRUPPER, uid } from '../lib/defaults.js';
+import { KATS, MODUL_GRUPPER, GRUPPE_INFO, uid } from '../lib/defaults.js';
 import { fmt, num } from '../lib/calc.js';
 import { SectionHead, CardHead, TextField, TrashIcon } from '../components/ui.jsx';
 
@@ -81,7 +81,10 @@ export default function Prisliste({ ws, updateWs, updateSettings }) {
                   <td colSpan={8} style={{ background: 'var(--bg)', paddingTop: 14 }}>
                     <div className="row between">
                       <span className="eyebrow" style={{ color: 'var(--ink)' }}>{g}</span>
-                      <button className="btn btn-sm btn-ghost" onClick={() => addTo('prices', { id: uid('m'), kat: 'modul', gruppe: g, navn: g.replace(/e$/, '') + ' ny', enhed: 'stk', pris: '0', b: '600', h: g === 'Højskabe' ? '2000' : '800', d: '580', skuffer: '0', laager: '1' })}>+ {g.replace(/e$/, '')}</button>
+                      {(() => {
+                        const gi = GRUPPE_INFO[g] || { ental: g, h: '800', laager: '1' };
+                        return <button className="btn btn-sm btn-ghost" onClick={() => addTo('prices', { id: uid('m'), kat: 'modul', gruppe: g, navn: gi.ental + ' ny', enhed: 'stk', pris: '0', b: '600', h: gi.h, d: '580', skuffer: '0', laager: gi.laager })}>+ {gi.ental}</button>;
+                      })()}
                     </div>
                   </td>
                 </tr>
