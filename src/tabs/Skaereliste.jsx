@@ -88,11 +88,13 @@ export default function Skaereliste({ project, ws, updateProject, updateSettings
         </div>
       </section>
 
-      <div className="grid g4">
-        <div className="tile dark"><span className="muted small">{st.pladeTyk} mm plader</span><span className="big">{res.summary.plates}</span><span className="muted xs">{res.summary.matLine}</span></div>
-        <div className="tile dark"><span className="muted small">{st.bagTyk} mm bagplader</span><span className="big">{res.bagSummary.plates}</span><span className="muted xs">{res.bagSummary.parts} bagklædninger</span></div>
-        <div className="tile"><span className="muted small">Udnyttelse</span><span className="big">{res.summary.util} %</span><span className="muted xs">{st.bagTyk} mm: {res.bagSummary.util} %</span></div>
-        <div className="tile"><span className="muted small">Spild</span><span className="big">{res.summary.waste}</span><span className="muted xs">m² · {st.bagTyk} mm: {res.bagSummary.waste} m²</span></div>
+      <div className="grid g3">
+        <div className="tile dark"><span className="muted small">Plader {st.pladeTyk} mm</span><span className="big">{res.summary.plates}</span><span className="muted xs">{res.summary.matLine} · {res.summary.parts} dele</span></div>
+        <div className="tile"><span className="muted small">Udnyttelse {st.pladeTyk} mm</span><span className="big">{res.summary.util} %</span></div>
+        <div className="tile"><span className="muted small">Spild {st.pladeTyk} mm</span><span className="big">{res.summary.waste}</span><span className="muted xs">m²</span></div>
+        <div className="tile dark"><span className="muted small">Plader {st.bagTyk} mm</span><span className="big">{res.bagSummary.plates}</span><span className="muted xs">{res.bagSummary.parts} bagklædninger</span></div>
+        <div className="tile"><span className="muted small">Udnyttelse {st.bagTyk} mm</span><span className="big">{res.bagSummary.util} %</span></div>
+        <div className="tile"><span className="muted small">Spild {st.bagTyk} mm</span><span className="big">{res.bagSummary.waste}</span><span className="muted xs">m²</span></div>
       </div>
 
       {res.tooBig.length > 0 && <div className="warn">{res.tooBig.join(' · ')}</div>}
