@@ -27,16 +27,28 @@ export const DEFAULT_FRONT_MODELS = [
   { id: 'greb', navn: 'Greb i massiv', note: 'Grebsliste fræset i massiv kant', pris: '4600' }
 ];
 
+// Modulgrupper i prislisten (rækkefølge = visningsrækkefølge).
+export const MODUL_GRUPPER = ['Underskabe', 'Højskabe'];
+
+// Mål i mm: b = bredde, h = højde, d = dybde. Priser er eksempler – ret dem i Prislisten.
+const modul = (id, gruppe, navn, b, h, pris, skuffer, laager) =>
+  ({ id, kat: 'modul', gruppe, navn, enhed: 'stk', pris, b, h, d: '580', skuffer, laager });
+
+export const DEFAULT_MODULES = [
+  modul('u60l1', 'Underskabe', 'Underskab 60, 1 låge', '600', '800', '2200', '0', '1'),
+  modul('u60s2', 'Underskabe', 'Underskab 60, 2 skuffer', '600', '800', '2900', '2', '0'),
+  modul('u60s3', 'Underskabe', 'Underskab 60, 3 skuffer', '600', '800', '3400', '3', '0'),
+  modul('u80s2', 'Underskabe', 'Underskab 80, 2 skuffer', '800', '800', '3300', '2', '0'),
+  modul('u80l2', 'Underskabe', 'Underskab 80, 2 låger', '800', '800', '2600', '0', '2'),
+  modul('u40s2', 'Underskabe', 'Underskab 40, 2 skuffer', '400', '800', '2500', '2', '0'),
+  modul('u40s3', 'Underskabe', 'Underskab 40, 3 skuffer', '400', '800', '2900', '3', '0'),
+  modul('u40l1', 'Underskabe', 'Underskab 40, 1 låge', '400', '800', '1850', '0', '1'),
+  modul('h60', 'Højskabe', 'Højskab 60', '600', '2000', '4200', '0', '1')
+];
+export const CATALOG_VERSION = 2;
+
 export const DEFAULT_PRICES = [
-  { id: 'k2', kat: 'modul', navn: 'Underskab 60 cm', enhed: 'stk', pris: '2200', h: '720', b: '600' },
-  { id: 'k5', kat: 'modul', navn: 'Standard underskab, 2 skuffer', enhed: 'stk', pris: '2900', h: '800', b: '600', d: '580', skuffer: '2' },
-  { id: 'k1', kat: 'modul', navn: 'Underskab 40 cm', enhed: 'stk', pris: '1850', h: '720', b: '400' },
-  { id: 'k3', kat: 'modul', navn: 'Overskab 60 cm', enhed: 'stk', pris: '1650', h: '700', b: '600', d: '350' },
-  { id: 'k4', kat: 'modul', navn: 'Højskab 60 × 200 cm', enhed: 'stk', pris: '4200', h: '2000', b: '600' },
-  { id: 'm1', kat: 'modul', navn: 'Skuffemodul, 3 skuffer', enhed: 'stk', pris: '3400', h: '720', b: '600', skuffer: '3' },
-  { id: 'm2', kat: 'modul', navn: 'Hjørnemodul m. karrusel', enhed: 'stk', pris: '4900', h: '720', b: '900' },
-  { id: 'm3', kat: 'modul', navn: 'Vaskemodul', enhed: 'stk', pris: '2600', h: '720', b: '600' },
-  { id: 'm4', kat: 'modul', navn: 'Åbent hyldemodul', enhed: 'stk', pris: '1400', h: '720', b: '600', d: '350' },
+  ...DEFAULT_MODULES,
   { id: 'f1', kat: 'front', navn: 'Låge', enhed: 'stk', pris: '0', h: '720', b: '600' },
   { id: 'f2', kat: 'front', navn: 'Skuffefront', enhed: 'stk', pris: '0', h: '240', b: '600' },
   { id: 'f3', kat: 'front', navn: 'Højskabslåge', enhed: 'stk', pris: '0', h: '2000', b: '600' },
@@ -57,6 +69,7 @@ export const DEFAULT_SETTINGS = {
   skHoejder: '8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40',
   skFradrag: '40', skMat: 'Egetræ',
   inboxAuto: true,
+  catalogVersion: 2,
   firma: '[DIT FIRMANAVN] Snedkeri', firmaInfo: '[Adresse] · CVR [00000000]', firmaKontakt: '[telefon] · [e-mail]',
   bank: 'Reg. [0000] · Konto [0000000000]'
 };

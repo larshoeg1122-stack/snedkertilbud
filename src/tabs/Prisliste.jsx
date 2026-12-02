@@ -1,5 +1,5 @@
 // 03 Prisliste: faste priser for moduler, fronter (modeller pr. m²), tilsætninger, gavle og sokler.
-import { KATS, uid } from '../lib/defaults.js';
+import { KATS, MODUL_GRUPPER, uid } from '../lib/defaults.js';
 import { SectionHead, CardHead, TextField, TrashIcon } from '../components/ui.jsx';
 
 const cell = (value, onChange, label, numeric) => (
@@ -13,6 +13,7 @@ export default function Prisliste({ ws, updateWs, updateSettings }) {
   const addTo = (key, obj) => updateWs((w) => ({ ...w, [key]: [...w[key], obj] }));
   const delFrom = (key, id) => updateWs((w) => ({ ...w, [key]: w[key].filter((x) => x.id !== id) }));
   const s = (k) => (v) => updateSettings({ [k]: v });
+  const grupper = [...new Set([...MODUL_GRUPPER, ...ws.prices.filter((p) => p.kat === 'modul').map((p) => p.gruppe || 'Underskabe')])];
 
   return (
     <>
@@ -64,7 +65,45 @@ export default function Prisliste({ ws, updateWs, updateSettings }) {
         </div>
       </section>
 
-      {KATS.map((k) => {
+      <section className="card">
+        <CardHead title="Moduler">Mål i mm: bredde × højde × dybde</CardHead>
+        <div className="scroll">
+          <table className="tbl">
+            <thead>
+              <tr><th>Navn</th><th className="right">B</th><th className="right">H</th><th className="right">D</th><th className="right">Låger</th><th className="right">Skuffer</th><th className="right">Pris kr.</th><th /></tr>
+            </thead>
+            {grupper.map((g) => (
+              <tbody key={g}>
+                <tr>
+                  <td colSpan={8} style={{ background: 'var(--bg)', paddingTop: 14 }}>
+                    <div className="row between">
+                      <span className="eyebrow" style={{ color: 'var(--ink)' }}>{g}</span>
+                      <button className="btn btn-sm btn-ghost" onClick={() => addTo('prices', { id: uid('m'), kat: 'modul', gruppe: g, navn: g.replace(/e$/, '') + ' ny', enhed: 'stk', pris: '0', b: '600', h: g === 'Højskabe' ? '2000' : '800', d: '580', skuffer: '0', laager: '1' })}>+ {g.replace(/e$/, '')}</button>
+                    </div>
+                  </td>
+                </tr>
+                {ws.prices.filter((p) => p.kat === 'modul' && (p.gruppe || 'Underskabe') === g).map((p) => {
+                  const u = (f) => (v) => setArr('prices', p.id, { [f]: v });
+                  return (
+                    <tr key={p.id}>
+                      <td style={{ minWidth: 220 }}>{cell(p.navn, u('navn'), 'Navn')}</td>
+                      <td style={{ width: 80 }}>{cell(p.b, u('b'), 'Bredde', true)}</td>
+                      <td style={{ width: 80 }}>{cell(p.h, u('h'), 'Højde', true)}</td>
+                      <td style={{ width: 80 }}>{cell(p.d, u('d'), 'Dybde', true)}</td>
+                      <td style={{ width: 70 }}>{cell(p.laager, u('laager'), 'Låger', true)}</td>
+                      <td style={{ width: 70 }}>{cell(p.skuffer, u('skuffer'), 'Skuffer', true)}</td>
+                      <td style={{ width: 110 }}>{cell(p.pris, u('pris'), 'Pris', true)}</td>
+                      <td><button className="btn-icon" aria-label={'Slet ' + p.navn} onClick={() => delFrom('prices', p.id)}><TrashIcon /></button></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            ))}
+          </table>
+        </div>
+      </section>
+
+      {KATS.filter((k) => k.id !== 'modul').map((k) => {
         const rows = ws.prices.filter((p) => p.kat === k.id);
         const isModul = k.id === 'modul', isFront = k.id === 'front';
         return (

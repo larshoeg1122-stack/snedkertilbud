@@ -2,7 +2,7 @@
 // Ændringer vises med det samme lokalt og gemmes samlet ~0,6 sek. efter sidste tastetryk.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from './supabase.js';
-import { DEFAULT_FRONT_MODELS, DEFAULT_MATERIALS, DEFAULT_PRICES, DEFAULT_SETTINGS, emptyCustomer } from './defaults.js';
+import { CATALOG_VERSION, DEFAULT_MODULES, DEFAULT_FRONT_MODELS, DEFAULT_MATERIALS, DEFAULT_PRICES, DEFAULT_SETTINGS, emptyCustomer } from './defaults.js';
 
 const WS_FIELDS = ['materials', 'front_models', 'prices', 'settings'];
 
@@ -50,6 +50,14 @@ export function useStore(session) {
         w = res.data;
       }
       if (cancelled || !w) return;
+      // Nyt modulkatalog: erstat gamle moduler med de nye standardmoduler (én gang).
+      if ((w.settings?.catalogVersion ?? 1) < CATALOG_VERSION) {
+        const prices = [...DEFAULT_MODULES, ...(w.prices || []).filter((p) => p.kat !== 'modul')];
+        const settings = { ...w.settings, catalogVersion: CATALOG_VERSION };
+        const res = await supabase.from('workspaces').update({ prices, settings }).eq('id', w.id).select().single();
+        fail(res.error);
+        if (res.data) w = res.data;
+      }
       w = { ...w, settings: { ...DEFAULT_SETTINGS, ...w.settings } };
       wsRef.current = w;
       setWs(w);

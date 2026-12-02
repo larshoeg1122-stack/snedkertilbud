@@ -54,7 +54,7 @@ export default function Udvikling({ project, ws, calc, updateProject }) {
             {items.map((it) => (
               <button key={it.id} className="pick" aria-pressed={itemId === it.id} onClick={() => pickItem(it.id)}>
                 <span>{it.navn}</span>
-                <span className="sub">{it.kat === 'front' ? (it.h + ' × ' + it.b + ' mm') : fmt(num(it.pris)) + ' / ' + it.enhed}</span>
+                <span className="sub">{it.kat === 'front' ? (it.h + ' × ' + it.b + ' mm') : (it.kat === 'modul' ? `${it.b}×${it.h}×${it.d} · ` : '') + fmt(num(it.pris)) + ' / ' + it.enhed}</span>
               </button>
             ))}
           </div>
