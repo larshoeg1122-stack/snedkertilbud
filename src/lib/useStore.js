@@ -65,11 +65,11 @@ export function useStore(session) {
             ...m, faktor: m.faktor ?? String(Math.round(((Number(pris) || base) / base) * 100) / 100)
           }));
         }
-        // v4: åbne underskabe/højskabe, højskab 40/120 og Pocket Doors – tilføj dem, der mangler (dine egne priser bevares)
-        if (ver < 4) {
+        // v4: åbne underskabe/højskabe, højskab 40/120 og Pocket Doors. v5: bademøbler.
+        // Tilføj de standardmoduler, der mangler (dine egne priser bevares).
+        if (ver < 5) {
           const have = new Set(prices.map((p) => p.id));
-          const h60 = prices.find((p) => p.id === 'h60');
-          if (h60 && h60.navn === 'Højskab 60') h60.navn = 'Højskab 60, 1 låge';
+          prices = prices.map((p) => (p.id === 'h60' && p.navn === 'Højskab 60' ? { ...p, navn: 'Højskab 60, 1 låge' } : p));
           const nye = DEFAULT_MODULES.filter((m) => !have.has(m.id));
           const lastModul = prices.map((p) => p.kat).lastIndexOf('modul');
           prices = [...prices.slice(0, lastModul + 1), ...nye, ...prices.slice(lastModul + 1)];

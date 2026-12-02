@@ -83,7 +83,7 @@ export default function Prisliste({ ws, updateWs, updateSettings }) {
                       <span className="eyebrow" style={{ color: 'var(--ink)' }}>{g}</span>
                       {(() => {
                         const gi = GRUPPE_INFO[g] || { ental: g, h: '800', laager: '1' };
-                        return <button className="btn btn-sm btn-ghost" onClick={() => addTo('prices', { id: uid('m'), kat: 'modul', gruppe: g, navn: gi.ental + ' ny', enhed: 'stk', pris: '0', b: '600', h: gi.h, d: '580', skuffer: '0', laager: gi.laager })}>+ {gi.ental}</button>;
+                        return <button className="btn btn-sm btn-ghost" onClick={() => addTo('prices', { id: uid('m'), kat: 'modul', gruppe: g, navn: gi.ental + ' ny', enhed: 'stk', pris: '0', b: '600', h: gi.h, d: gi.d || '580', skuffer: '0', laager: gi.laager })}>+ {gi.ental}</button>;
                       })()}
                     </div>
                   </td>

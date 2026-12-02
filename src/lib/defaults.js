@@ -28,19 +28,25 @@ export const DEFAULT_FRONT_MODELS = [
 ];
 
 // Modulgrupper i prislisten (rækkefølge = visningsrækkefølge).
-export const MODUL_GRUPPER = ['Underskabe', 'Åbne underskabe', 'Højskabe', 'Åbne højskabe', 'Pocket Doors'];
-// Til "+ ny"-knappen i prislisten: entalsnavn, standardhøjde og låger pr. gruppe.
+export const MODUL_GRUPPER = ['Underskabe', 'Åbne underskabe', 'Højskabe', 'Åbne højskabe', 'Pocket Doors', 'Bademøbler'];// Til "+ ny"-knappen i prislisten: entalsnavn, standardhøjde og låger pr. gruppe.
 export const GRUPPE_INFO = {
   'Underskabe': { ental: 'Underskab', h: '800', laager: '1' },
   'Åbne underskabe': { ental: 'Åbent underskab', h: '800', laager: '0' },
   'Højskabe': { ental: 'Højskab', h: '2000', laager: '1' },
   'Åbne højskabe': { ental: 'Åbent højskab', h: '2000', laager: '0' },
-  'Pocket Doors': { ental: 'Pocket door-skab', h: '2000', laager: '2' }
+  'Pocket Doors': { ental: 'Pocket door-skab', h: '2000', laager: '2' },
+  'Bademøbler': { ental: 'Bademøbel', h: '540', d: '540', laager: '0' }
 };
 
 // Mål i mm: b = bredde, h = højde, d = dybde. Priser er eksempler – ret dem i Prislisten.
-const modul = (id, gruppe, navn, b, h, pris, skuffer, laager) =>
-  ({ id, kat: 'modul', gruppe, navn, enhed: 'stk', pris, b, h, d: '580', skuffer, laager });
+const modul = (id, gruppe, navn, b, h, pris, skuffer, laager, d = '580') =>
+  ({ id, kat: 'modul', gruppe, navn, enhed: 'stk', pris, b, h, d, skuffer, laager });
+
+// Bademøbler: 3 designs × 5 bredder, alle 540 høje og 540 dybe.
+const BAD_PRIS = { Plain: [4800, 5600, 6400, 7200, 9800], Frame: [5900, 6900, 7900, 8900, 12100], Prime: [6900, 8100, 9300, 10500, 14200] };
+const BAD_MODULES = ['Plain', 'Frame', 'Prime'].flatMap((design) =>
+  ['600', '800', '1000', '1200', '1800'].map((b, i) =>
+    modul('bad' + design.toLowerCase() + b / 10, 'Bademøbler', `Bademøbel ${design} ${b / 10}`, b, '540', String(BAD_PRIS[design][i]), '0', '0', '540')));
 
 export const DEFAULT_MODULES = [
   modul('u60l1', 'Underskabe', 'Underskab 60, 1 låge', '600', '800', '2200', '0', '1'),
@@ -61,9 +67,10 @@ export const DEFAULT_MODULES = [
   modul('ha60', 'Åbne højskabe', 'Åbent højskab 60', '600', '2000', '3500', '0', '0'),
   modul('ha120', 'Åbne højskabe', 'Åbent højskab 120', '1200', '2000', '5600', '0', '0'),
   modul('pd60', 'Pocket Doors', 'Pocket door-skab 60', '600', '2000', '7500', '0', '1'),
-  modul('pd100', 'Pocket Doors', 'Pocket door-skab 100', '1000', '2000', '9800', '0', '2')
+  modul('pd100', 'Pocket Doors', 'Pocket door-skab 100', '1000', '2000', '9800', '0', '2'),
+  ...BAD_MODULES
 ];
-export const CATALOG_VERSION = 4;
+export const CATALOG_VERSION = 5;
 
 export const DEFAULT_PRICES = [
   ...DEFAULT_MODULES,
@@ -88,7 +95,7 @@ export const DEFAULT_SETTINGS = {
   skHoejder: '8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40',
   skFradrag: '40', skMat: 'Egetræ',
   inboxAuto: true,
-  catalogVersion: 4,
+  catalogVersion: 5,
   firma: '[DIT FIRMANAVN] Snedkeri', firmaInfo: '[Adresse] · CVR [00000000]', firmaKontakt: '[telefon] · [e-mail]',
   bank: 'Reg. [0000] · Konto [0000000000]'
 };
