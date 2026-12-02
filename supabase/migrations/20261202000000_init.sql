@@ -2,8 +2,6 @@
 -- Hver bruger (værksted) har ét workspace med katalog og satser,
 -- og en række projekter. Al adgang er begrænset til ejeren via RLS.
 
-create extension if not exists pgcrypto;
-
 -- Katalog: materialer, frontmodeller, prisliste og satser gemmes som jsonb,
 -- så de kan udvides uden migrationer.
 create table public.workspaces (
@@ -13,7 +11,7 @@ create table public.workspaces (
   front_models jsonb not null default '[]'::jsonb,
   prices       jsonb not null default '[]'::jsonb,
   settings     jsonb not null default '{}'::jsonb,
-  inbox_token  text  not null unique default encode(gen_random_bytes(18), 'hex'),
+  inbox_token  text  not null unique default replace(gen_random_uuid()::text, '-', ''),
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
@@ -45,7 +43,7 @@ create index inbox_mails_owner_idx on public.inbox_mails(owner_id, received_at d
 
 -- updated_at
 create or replace function public.touch_updated_at() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = '' as $$
 begin
   new.updated_at = now();
   return new;
