@@ -1,0 +1,141 @@
+// 03 Prisliste: faste priser for moduler, fronter (modeller pr. m²), tilsætninger, gavle og sokler.
+import { KATS, uid } from '../lib/defaults.js';
+import { SectionHead, CardHead, TextField, TrashIcon } from '../components/ui.jsx';
+
+const cell = (value, onChange, label, numeric) => (
+  <input className={'input cell' + (numeric ? ' numeric' : '')} aria-label={label} value={value ?? ''} inputMode={numeric ? 'decimal' : undefined}
+    onChange={(e) => onChange(e.target.value)} />
+);
+
+export default function Prisliste({ ws, updateWs, updateSettings }) {
+  const st = ws.settings;
+  const setArr = (key, id, patch) => updateWs((w) => ({ ...w, [key]: w[key].map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
+  const addTo = (key, obj) => updateWs((w) => ({ ...w, [key]: [...w[key], obj] }));
+  const delFrom = (key, id) => updateWs((w) => ({ ...w, [key]: w[key].filter((x) => x.id !== id) }));
+  const s = (k) => (v) => updateSettings({ [k]: v });
+
+  return (
+    <>
+      <SectionHead del="3" title="Prisliste" lead="Faste priser pr. element. Materialet ganges på som en faktor, og fronter prissættes pr. m² efter model." />
+
+      <section className="card">
+        <CardHead title="Materialer">Faktor ganges på grundprisen</CardHead>
+        <div className="scroll">
+          <table className="tbl">
+            <thead><tr><th>Farve</th><th>Navn</th><th>Note</th><th className="right">Faktor</th><th /></tr></thead>
+            <tbody>
+              {ws.materials.map((m) => (
+                <tr key={m.id}>
+                  <td><input type="color" aria-label={'Farve for ' + m.navn} value={m.swatch || '#cccccc'} onChange={(e) => setArr('materials', m.id, { swatch: e.target.value })} style={{ width: 36, height: 32, border: 0, background: 'none' }} /></td>
+                  <td>{cell(m.navn, (v) => setArr('materials', m.id, { navn: v }), 'Navn')}</td>
+                  <td>{cell(m.note, (v) => setArr('materials', m.id, { note: v }), 'Note')}</td>
+                  <td style={{ width: 110 }}>{cell(m.faktor, (v) => setArr('materials', m.id, { faktor: v }), 'Faktor', true)}</td>
+                  <td><button className="btn-icon" aria-label={'Slet ' + m.navn} onClick={() => delFrom('materials', m.id)}><TrashIcon /></button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="card-pad"><button className="btn btn-sm" onClick={() => addTo('materials', { id: uid('mat'), navn: 'Nyt materiale', faktor: '1', note: '', swatch: '#cccccc' })}>+ Materiale</button></div>
+      </section>
+
+      <section className="card">
+        <CardHead title="Frontmodeller">Pris pr. m² · lågen = skab − {st.fuge} mm på hver kant</CardHead>
+        <div className="scroll">
+          <table className="tbl">
+            <thead><tr><th>Model</th><th>Beskrivelse</th><th className="right">Kr. pr. m²</th><th /></tr></thead>
+            <tbody>
+              {ws.front_models.map((m) => (
+                <tr key={m.id}>
+                  <td>{cell(m.navn, (v) => setArr('front_models', m.id, { navn: v }), 'Model')}</td>
+                  <td>{cell(m.note, (v) => setArr('front_models', m.id, { note: v }), 'Beskrivelse')}</td>
+                  <td style={{ width: 140 }}>{cell(m.pris, (v) => setArr('front_models', m.id, { pris: v }), 'Pris pr. m²', true)}</td>
+                  <td><button className="btn-icon" aria-label={'Slet ' + m.navn} onClick={() => delFrom('front_models', m.id)}><TrashIcon /></button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="card-pad">
+          <div className="row">
+            <button className="btn btn-sm" onClick={() => addTo('front_models', { id: uid('fm'), navn: 'Ny model', note: '', pris: '3000' })}>+ Frontmodel</button>
+            <div style={{ width: 160 }}><TextField label="Fuge pr. kant" numeric unit="mm" value={st.fuge} onChange={s('fuge')} /></div>
+          </div>
+        </div>
+      </section>
+
+      {KATS.map((k) => {
+        const rows = ws.prices.filter((p) => p.kat === k.id);
+        const isModul = k.id === 'modul', isFront = k.id === 'front';
+        return (
+          <section className="card" key={k.id}>
+            <CardHead title={k.navn}>{isFront ? 'Standardmål – prisen kommer fra modellen' : rows.length + ' elementer'}</CardHead>
+            <div className="scroll">
+              <table className="tbl">
+                <thead>
+                  <tr>
+                    <th>Navn</th>
+                    {!isFront && <th>Enhed</th>}
+                    {(isModul || isFront) && <><th className="right">H mm</th><th className="right">B mm</th></>}
+                    {isModul && <><th className="right">D mm</th><th className="right">Skuffer</th></>}
+                    {!isFront && <th className="right">Pris kr.</th>}
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((p) => {
+                    const u = (f) => (v) => setArr('prices', p.id, { [f]: v });
+                    return (
+                      <tr key={p.id}>
+                        <td style={{ minWidth: 200 }}>{cell(p.navn, u('navn'), 'Navn')}</td>
+                        {!isFront && (
+                          <td style={{ width: 90 }}>
+                            <select className="select" aria-label="Enhed" value={p.enhed} onChange={(e) => u('enhed')(e.target.value)}>
+                              <option value="stk">stk</option><option value="lbm">lbm</option><option value="m²">m²</option>
+                            </select>
+                          </td>
+                        )}
+                        {(isModul || isFront) && <><td style={{ width: 90 }}>{cell(p.h, u('h'), 'Højde', true)}</td><td style={{ width: 90 }}>{cell(p.b, u('b'), 'Bredde', true)}</td></>}
+                        {isModul && <><td style={{ width: 90 }}>{cell(p.d, u('d'), 'Dybde', true)}</td><td style={{ width: 80 }}>{cell(p.skuffer, u('skuffer'), 'Skuffer', true)}</td></>}
+                        {!isFront && <td style={{ width: 120 }}>{cell(p.pris, u('pris'), 'Pris', true)}</td>}
+                        <td><button className="btn-icon" aria-label={'Slet ' + p.navn} onClick={() => delFrom('prices', p.id)}><TrashIcon /></button></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="card-pad">
+              <button className="btn btn-sm" onClick={() => addTo('prices', { id: uid(k.id[0]), kat: k.id, navn: 'Nyt element', enhed: 'stk', pris: isFront ? '0' : '1000', ...(isModul || isFront ? { h: '720', b: '600' } : {}) })}>+ {k.navn.replace(/er$|e$/, '')}</button>
+            </div>
+          </section>
+        );
+      })}
+
+      <section className="card">
+        <CardHead title="Satser" />
+        <div className="card-pad">
+          <div className="grid g5">
+            <TextField label="Timepris" numeric unit="kr." value={st.timepris} onChange={s('timepris')} />
+            <TextField label="Montagetimer" numeric unit="t" value={st.montageTimer} onChange={s('montageTimer')} />
+            <TextField label="Levering" numeric unit="kr." value={st.levering} onChange={s('levering')} />
+            <TextField label="Avance" numeric unit="%" value={st.avance} onChange={s('avance')} />
+            <TextField label="Moms" numeric unit="%" value={st.moms} onChange={s('moms')} />
+          </div>
+        </div>
+      </section>
+
+      <section className="card">
+        <CardHead title="Firmaoplysninger">Vises på tilbud og faktura</CardHead>
+        <div className="card-pad">
+          <div className="grid g2">
+            <TextField label="Firmanavn" value={st.firma} onChange={s('firma')} />
+            <TextField label="Adresse og CVR" value={st.firmaInfo} onChange={s('firmaInfo')} />
+            <TextField label="Kontakt" value={st.firmaKontakt} onChange={s('firmaKontakt')} />
+            <TextField label="Bankoplysninger" value={st.bank} onChange={s('bank')} />
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}

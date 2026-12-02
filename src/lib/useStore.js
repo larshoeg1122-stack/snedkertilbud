@@ -1,0 +1,144 @@
+// Indlæser og gemmer værkstedets data i Supabase.
+// Ændringer vises med det samme lokalt og gemmes samlet ~0,6 sek. efter sidste tastetryk.
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { supabase } from './supabase.js';
+import { DEFAULT_FRONT_MODELS, DEFAULT_MATERIALS, DEFAULT_PRICES, DEFAULT_SETTINGS, emptyCustomer } from './defaults.js';
+
+const WS_FIELDS = ['materials', 'front_models', 'prices', 'settings'];
+
+export function useStore(session) {
+  const [ws, setWs] = useState(null);
+  const [projects, setProjects] = useState([]);
+  const [mails, setMails] = useState([]);
+  const [currentId, setCurrentId] = useState(null);
+  const [error, setError] = useState('');
+  const [pending, setPending] = useState(0);
+  const timers = useRef({});
+  const wsRef = useRef(null);
+  const projRef = useRef([]);
+
+  const fail = (e) => { if (e) setError(e.message || String(e)); };
+
+  const schedule = useCallback((key, fn) => {
+    clearTimeout(timers.current[key]);
+    setPending((n) => n + 1);
+    timers.current[key] = setTimeout(async () => {
+      try { await fn(); } catch (e) { fail(e); } finally { setPending((n) => Math.max(0, n - 1)); }
+    }, 600);
+  }, []);
+
+  /* ---------- indlæsning ---------- */
+  const loadProjects = useCallback(async () => {
+    const { data, error } = await supabase.from('projects').select('*').order('updated_at', { ascending: false });
+    fail(error);
+    projRef.current = data || [];
+    setProjects(projRef.current);
+    return projRef.current;
+  }, []);
+
+  useEffect(() => {
+    if (!session) return;
+    let cancelled = false;
+    (async () => {
+      let { data: w, error: e1 } = await supabase.from('workspaces').select('*').maybeSingle();
+      fail(e1);
+      if (!w) {
+        const res = await supabase.from('workspaces').insert({
+          materials: DEFAULT_MATERIALS, front_models: DEFAULT_FRONT_MODELS, prices: DEFAULT_PRICES, settings: DEFAULT_SETTINGS
+        }).select().single();
+        fail(res.error);
+        w = res.data;
+      }
+      if (cancelled || !w) return;
+      w = { ...w, settings: { ...DEFAULT_SETTINGS, ...w.settings } };
+      wsRef.current = w;
+      setWs(w);
+
+      let ps = await loadProjects();
+      if (!ps.length) {
+        const res = await supabase.from('projects').insert({ customer: emptyCustomer(), lines: [] }).select().single();
+        fail(res.error);
+        if (res.data) { ps = [res.data]; projRef.current = ps; setProjects(ps); }
+      }
+      if (!cancelled) setCurrentId(ps[0]?.id ?? null);
+
+      const { data: m, error: e3 } = await supabase.from('inbox_mails').select('*').order('received_at', { ascending: false }).limit(100);
+      fail(e3);
+      if (!cancelled) setMails(m || []);
+    })();
+
+    const channel = supabase
+      .channel('inbox')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'inbox_mails' }, (payload) => {
+        setMails((m) => [payload.new, ...m.filter((x) => x.id !== payload.new.id)]);
+        if (payload.new.project_id) loadProjects();
+      })
+      .subscribe();
+
+    return () => { cancelled = true; supabase.removeChannel(channel); };
+  }, [session, loadProjects]);
+
+  /* ---------- workspace ---------- */
+  const updateWs = useCallback((fn) => {
+    const next = fn(wsRef.current);
+    wsRef.current = next;
+    setWs(next);
+    schedule('ws', async () => {
+      const cur = wsRef.current;
+      const patch = Object.fromEntries(WS_FIELDS.map((k) => [k, cur[k]]));
+      const { error } = await supabase.from('workspaces').update(patch).eq('id', cur.id);
+      fail(error);
+    });
+  }, [schedule]);
+
+  const updateSettings = useCallback((patch) => updateWs((w) => ({ ...w, settings: { ...w.settings, ...patch } })), [updateWs]);
+
+  /* ---------- projekter ---------- */
+  const updateProject = useCallback((id, fn) => {
+    projRef.current = projRef.current.map((p) => (p.id === id ? fn(p) : p));
+    setProjects(projRef.current);
+    schedule('p' + id, async () => {
+      const p = projRef.current.find((x) => x.id === id);
+      if (!p) return;
+      const { error } = await supabase.from('projects').update({ status: p.status, customer: p.customer, lines: p.lines }).eq('id', id);
+      fail(error);
+    });
+  }, [schedule]);
+
+  const createProject = useCallback(async (customer = emptyCustomer(), lines = []) => {
+    const { data, error } = await supabase.from('projects').insert({ customer, lines, status: 0 }).select().single();
+    fail(error);
+    if (!data) return null;
+    projRef.current = [data, ...projRef.current];
+    setProjects(projRef.current);
+    setCurrentId(data.id);
+    return data;
+  }, []);
+
+  const deleteProject = useCallback(async (id) => {
+    const { error } = await supabase.from('projects').delete().eq('id', id);
+    fail(error);
+    if (error) return;
+    projRef.current = projRef.current.filter((p) => p.id !== id);
+    setProjects(projRef.current);
+    setCurrentId((cur) => (cur === id ? projRef.current[0]?.id ?? null : cur));
+  }, []);
+
+  const createFromMail = useCallback(async (mail) => {
+    const phone = ((mail.body || '').match(/(\+45\s?)?\d{2}\s?\d{2}\s?\d{2}\s?\d{2}/) || [''])[0].trim();
+    const p = await createProject({
+      ...emptyCustomer(), navn: mail.from_name || mail.from_email, email: mail.from_email || '', tlf: phone,
+      projekt: mail.subject || 'Henvendelse', kilde: 'E-mail', beskrivelse: (mail.body || '').replace(/\s+/g, ' ').trim()
+    });
+    if (!p) return;
+    const { error } = await supabase.from('inbox_mails').update({ project_id: p.id }).eq('id', mail.id);
+    fail(error);
+    setMails((m) => m.map((x) => (x.id === mail.id ? { ...x, project_id: p.id } : x)));
+  }, [createProject]);
+
+  return {
+    ws, projects, mails, currentId, setCurrentId, error, setError, saving: pending > 0,
+    current: projects.find((p) => p.id === currentId) || null,
+    updateWs, updateSettings, updateProject, createProject, deleteProject, createFromMail
+  };
+}

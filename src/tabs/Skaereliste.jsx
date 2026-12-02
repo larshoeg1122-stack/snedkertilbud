@@ -1,0 +1,104 @@
+// 05 Skæreliste: sider (H × D) og top/bund (B × D) pr. modul, optimeret på standardplader.
+import { useMemo } from 'react';
+import { cutting, mm } from '../lib/calc.js';
+import { SectionHead, CardHead, TextField } from '../components/ui.jsx';
+
+export default function Skaereliste({ project, ws, updateProject, updateSettings }) {
+  const st = ws.settings;
+  const res = useMemo(() => cutting(project.lines, ws), [project.lines, ws]);
+  const s = (k) => (v) => updateSettings({ [k]: v });
+  const updLine = (id, patch) => updateProject(project.id, (p) => ({ ...p, lines: p.lines.map((l) => (l.id === id ? { ...l, ...patch } : l)) }));
+
+  return (
+    <>
+      <SectionHead del="5" title="Skæreliste" lead="Hvert modul giver 2 sider (højde × dybde) og top + bund (bredde × dybde). Delene lægges ud på standardplader med mindst muligt spild." />
+
+      <section className="card">
+        <CardHead title="Plade og snit" />
+        <div className="card-pad">
+          <div className="grid g5">
+            <TextField label="Pladelængde" numeric unit="mm" value={st.pladeL} onChange={s('pladeL')} />
+            <TextField label="Pladebredde" numeric unit="mm" value={st.pladeB} onChange={s('pladeB')} />
+            <TextField label="Standarddybde" numeric unit="mm" value={st.dybde} onChange={s('dybde')} />
+            <TextField label="Savsnit" numeric unit="mm" value={st.savsnit} onChange={s('savsnit')} />
+            <TextField label="Fradrag top/bund" numeric unit="mm" value={st.fradrag} onChange={s('fradrag')} />
+          </div>
+          <label className="row small" style={{ gap: 8 }}>
+            <input type="checkbox" checked={st.cutRot !== false} onChange={(e) => updateSettings({ cutRot: e.target.checked })} />
+            Delene må drejes (ingen årretning)
+          </label>
+        </div>
+      </section>
+
+      <div className="grid g4">
+        <div className="tile dark"><span className="muted small">Plader i alt</span><span className="big">{res.summary.plates}</span><span className="muted xs">{res.summary.matLine}</span></div>
+        <div className="tile"><span className="muted small">Dele</span><span className="big">{res.summary.parts}</span></div>
+        <div className="tile"><span className="muted small">Udnyttelse</span><span className="big">{res.summary.util} %</span></div>
+        <div className="tile"><span className="muted small">Spild</span><span className="big">{res.summary.waste}</span><span className="muted xs">m²</span></div>
+      </div>
+
+      {res.tooBig.length > 0 && <div className="warn">{res.tooBig.join(' · ')}</div>}
+
+      <section className="card">
+        <CardHead title="Moduler">Ret mål pr. linje – standard kommer fra prislisten</CardHead>
+        {res.cabRows.length === 0 ? <p className="muted small" style={{ padding: 24, margin: 0 }}>Ingen moduler i projektet endnu.</p> : (
+          <div className="scroll">
+            <table className="tbl">
+              <thead><tr><th>Modul</th><th>Materiale</th><th className="right">Antal</th><th className="right">H mm</th><th className="right">B mm</th><th className="right">D mm</th><th className="right">Moduler pr. plade</th></tr></thead>
+              <tbody>
+                {res.cabRows.map((c) => (
+                  <tr key={c.id}>
+                    <td>{c.navn}</td>
+                    <td>{c.mat}</td>
+                    <td className="right num">{c.antal}</td>
+                    {['h', 'b', 'd'].map((k) => (
+                      <td key={k} style={{ width: 96 }}>
+                        <input className="input cell numeric" aria-label={k.toUpperCase() + ' for ' + c.navn} value={c[k]} onChange={(e) => updLine(c.id, { [k]: e.target.value })} />
+                      </td>
+                    ))}
+                    <td className="right num">{c.perPlate}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="card">
+        <CardHead title="Skæreliste">Samlet pr. mål</CardHead>
+        <div className="scroll">
+          <table className="tbl">
+            <thead><tr><th>Del</th><th>Modul</th><th>Materiale</th><th className="right">Længde</th><th className="right">Bredde</th><th className="right">Antal</th></tr></thead>
+            <tbody>
+              {res.cutRows.map((r, i) => (
+                <tr key={i}><td>{r.del}</td><td>{r.cab}</td><td>{r.mat}</td><td className="right num">{mm(r.L)}</td><td className="right num">{mm(r.W)}</td><td className="right num strong">{r.antal}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {res.plates.length > 0 && (
+        <section className="stack" style={{ gap: 14 }}>
+          <div className="row between"><h2 className="h2">Pladeudlægning</h2><span className="muted small">{mm(res.PW)} × {mm(res.PH)} mm</span></div>
+          <div className="plates">
+            {res.plates.map((p) => (
+              <figure key={p.nr} style={{ margin: 0 }} className="stack">
+                <div className="plate" style={{ aspectRatio: res.PW + ' / ' + res.PH }}>
+                  {p.parts.map((x, i) => (
+                    <div key={i} className={'part ' + x.kind} title={`${x.label} · ${x.cab} · ${mm(x.w)} × ${mm(x.h)}`}
+                      style={{ left: (x.x / res.PW) * 100 + '%', top: (x.y / res.PH) * 100 + '%', width: (x.pw / res.PW) * 100 + '%', height: (x.ph / res.PH) * 100 + '%' }}>
+                      <span>{x.label}</span><span className="num">{mm(x.w)}×{mm(x.h)}</span>
+                    </div>
+                  ))}
+                </div>
+                <figcaption className="row between small"><span>Plade {p.nr} · {p.mat}</span><span className="muted num">{p.util} % udnyttet</span></figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
