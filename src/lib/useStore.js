@@ -50,11 +50,22 @@ export function useStore(session) {
         w = res.data;
       }
       if (cancelled || !w) return;
-      // Nyt modulkatalog: erstat gamle moduler med de nye standardmoduler (én gang).
-      if ((w.settings?.catalogVersion ?? 1) < CATALOG_VERSION) {
-        const prices = [...DEFAULT_MODULES, ...(w.prices || []).filter((p) => p.kat !== 'modul')];
+      // Opdatér ældre værksteder til det nyeste katalog (kører én gang pr. version).
+      const ver = w.settings?.catalogVersion ?? 1;
+      if (ver < CATALOG_VERSION) {
+        let { prices = [], front_models = [] } = w;
         const settings = { ...w.settings, catalogVersion: CATALOG_VERSION };
-        const res = await supabase.from('workspaces').update({ prices, settings }).eq('id', w.id).select().single();
+        // v2: nyt modulkatalog (underskabe/højskabe)
+        if (ver < 2) prices = [...DEFAULT_MODULES, ...prices.filter((p) => p.kat !== 'modul')];
+        // v3: frontmodeller er en faktor på grundprisen pr. m² i stedet for egen m²-pris
+        if (ver < 3) {
+          const base = Number(settings.frontM2) || 2800;
+          settings.frontM2 = String(base);
+          front_models = front_models.map(({ pris, ...m }) => ({
+            ...m, faktor: m.faktor ?? String(Math.round(((Number(pris) || base) / base) * 100) / 100)
+          }));
+        }
+        const res = await supabase.from('workspaces').update({ prices, front_models, settings }).eq('id', w.id).select().single();
         fail(res.error);
         if (res.data) w = res.data;
       }

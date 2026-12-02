@@ -1,5 +1,6 @@
 // 03 Prisliste: faste priser for moduler, fronter (modeller pr. m²), tilsætninger, gavle og sokler.
 import { KATS, MODUL_GRUPPER, uid } from '../lib/defaults.js';
+import { fmt, num } from '../lib/calc.js';
 import { SectionHead, CardHead, TextField, TrashIcon } from '../components/ui.jsx';
 
 const cell = (value, onChange, label, numeric) => (
@@ -41,16 +42,17 @@ export default function Prisliste({ ws, updateWs, updateSettings }) {
       </section>
 
       <section className="card">
-        <CardHead title="Frontmodeller">Pris pr. m² · lågen = skab − {st.fuge} mm på hver kant</CardHead>
+        <CardHead title="Frontmodeller">Faktor ganges på grundprisen pr. m² · lågen = skab − {st.fuge} mm på hver kant</CardHead>
         <div className="scroll">
           <table className="tbl">
-            <thead><tr><th>Model</th><th>Beskrivelse</th><th className="right">Kr. pr. m²</th><th /></tr></thead>
+            <thead><tr><th>Model</th><th>Beskrivelse</th><th className="right">Faktor</th><th className="right">= kr. pr. m²</th><th /></tr></thead>
             <tbody>
               {ws.front_models.map((m) => (
                 <tr key={m.id}>
                   <td>{cell(m.navn, (v) => setArr('front_models', m.id, { navn: v }), 'Model')}</td>
                   <td>{cell(m.note, (v) => setArr('front_models', m.id, { note: v }), 'Beskrivelse')}</td>
-                  <td style={{ width: 140 }}>{cell(m.pris, (v) => setArr('front_models', m.id, { pris: v }), 'Pris pr. m²', true)}</td>
+                  <td style={{ width: 110 }}>{cell(m.faktor, (v) => setArr('front_models', m.id, { faktor: v }), 'Faktor', true)}</td>
+                  <td className="right num muted" style={{ width: 120 }}>{fmt(num(st.frontM2) * num(m.faktor))}</td>
                   <td><button className="btn-icon" aria-label={'Slet ' + m.navn} onClick={() => delFrom('front_models', m.id)}><TrashIcon /></button></td>
                 </tr>
               ))}
@@ -59,7 +61,8 @@ export default function Prisliste({ ws, updateWs, updateSettings }) {
         </div>
         <div className="card-pad">
           <div className="row">
-            <button className="btn btn-sm" onClick={() => addTo('front_models', { id: uid('fm'), navn: 'Ny model', note: '', pris: '3000' })}>+ Frontmodel</button>
+            <button className="btn btn-sm" onClick={() => addTo('front_models', { id: uid('fm'), navn: 'Ny model', note: '', faktor: '1' })}>+ Frontmodel</button>
+            <div style={{ width: 200 }}><TextField label="Grundpris låge pr. m²" numeric unit="kr." value={st.frontM2} onChange={s('frontM2')} /></div>
             <div style={{ width: 160 }}><TextField label="Fuge pr. kant" numeric unit="mm" value={st.fuge} onChange={s('fuge')} /></div>
           </div>
         </div>

@@ -10,14 +10,14 @@ const orDef = (v, d) => (v != null && String(v) !== '' ? v : d);
 export const byId = (arr) => Object.fromEntries((arr || []).map((x) => [x.id, x]));
 export const katNavn = Object.fromEntries(KATS.map((k) => [k.id, k.navn]));
 
-/** Lågemål = skabsmål minus fuge på alle kanter; pris = areal × m²-pris × materialefaktor. */
-export function frontCalc(h, b, model, matF, fuge) {
+/** Lågemål = skabsmål minus fuge på alle kanter; pris = areal × grundpris pr. m² × modelfaktor × materialefaktor. */
+export function frontCalc(h, b, model, matF, fuge, m2) {
   const lh = Math.max(0, num(h) - 2 * fuge);
   const lb = Math.max(0, num(b) - 2 * fuge);
   const area = (lh * lb) / 1e6;
   return {
     lh, lb, area,
-    unit: area * (model ? num(model.pris) : 0) * matF,
+    unit: area * num(m2) * (model ? num(model.faktor) : 0) * matF,
     modelNavn: model ? model.navn : 'Vælg model',
     skab: mm(num(h)) + ' × ' + mm(num(b)) + ' mm',
     laage: mm(lh) + ' × ' + mm(lb) + ' mm'
@@ -31,7 +31,7 @@ export function priceLine(l, ws) {
   if (!it || !m) return null;
   const fuge = num(ws.settings.fuge);
   const isFront = it.kat === 'front';
-  const fc = isFront ? frontCalc(l.h, l.b, byId(ws.front_models)[l.modelId], num(m.faktor), fuge) : null;
+  const fc = isFront ? frontCalc(l.h, l.b, byId(ws.front_models)[l.modelId], num(m.faktor), fuge, ws.settings.frontM2) : null;
   const unit = isFront ? fc.unit : num(it.pris) * num(m.faktor);
   return {
     ...l, it, m, isFront, fc, kat: it.kat, katNavn: katNavn[it.kat] || it.kat,

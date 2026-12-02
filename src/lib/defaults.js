@@ -22,9 +22,9 @@ export const DEFAULT_MATERIALS = [
 ];
 
 export const DEFAULT_FRONT_MODELS = [
-  { id: 'plan', navn: 'Plan', note: 'Glat låge uden profil', pris: '2800' },
-  { id: 'frame', navn: 'Frame', note: 'Rammelåge med fyldning', pris: '3900' },
-  { id: 'greb', navn: 'Greb i massiv', note: 'Grebsliste fræset i massiv kant', pris: '4600' }
+  { id: 'plan', navn: 'Plan', note: 'Glat låge uden profil', faktor: '1' },
+  { id: 'frame', navn: 'Frame', note: 'Rammelåge med fyldning', faktor: '1.4' },
+  { id: 'greb', navn: 'Greb i massiv', note: 'Grebsliste fræset i massiv kant', faktor: '1.65' }
 ];
 
 // Modulgrupper i prislisten (rækkefølge = visningsrækkefølge).
@@ -45,7 +45,7 @@ export const DEFAULT_MODULES = [
   modul('u40l1', 'Underskabe', 'Underskab 40, 1 låge', '400', '800', '1850', '0', '1'),
   modul('h60', 'Højskabe', 'Højskab 60', '600', '2000', '4200', '0', '1')
 ];
-export const CATALOG_VERSION = 2;
+export const CATALOG_VERSION = 3;
 
 export const DEFAULT_PRICES = [
   ...DEFAULT_MODULES,
@@ -62,14 +62,14 @@ export const DEFAULT_PRICES = [
 
 export const DEFAULT_SETTINGS = {
   timepris: '575', montageTimer: '18', levering: '1200', avance: '15', moms: '25',
-  fuge: '1.5',
+  fuge: '1.5', frontM2: '2800',
   pladeL: '2400', pladeB: '1220', dybde: '580', savsnit: '4', fradrag: '0', cutRot: true,
   sideTyk: '19', skuffeLuft: '16',
   skuffeLgd: '25, 32, 35, 40, 42, 45, 50, 55, 60, 70',
   skHoejder: '8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40',
   skFradrag: '40', skMat: 'Egetræ',
   inboxAuto: true,
-  catalogVersion: 2,
+  catalogVersion: 3,
   firma: '[DIT FIRMANAVN] Snedkeri', firmaInfo: '[Adresse] · CVR [00000000]', firmaKontakt: '[telefon] · [e-mail]',
   bank: 'Reg. [0000] · Konto [0000000000]'
 };
