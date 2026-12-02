@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { cutting, mm } from '../lib/calc.js';
 import { SectionHead, CardHead, TextField } from '../components/ui.jsx';
+// Sektioner med data-sec udskrives; alt andet skjules ved print (se styles.css).
 
 // Kontrol: hver position skal have `perModul` dele pr. modul på pladerne.
 function checkPlates(plates, cabinets, perModul) {
@@ -12,11 +13,23 @@ function checkPlates(plates, cabinets, perModul) {
   return { list, missing: list.filter((c) => c.placed < c.expected) };
 }
 
+// Udskriv kun én del af siden (moduler, skæreliste, plader eller alt) – "Gem som PDF" i printdialogen.
+function printSection(key) {
+  document.body.dataset.print = key;
+  const done = () => { delete document.body.dataset.print; window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  window.print();
+}
+
+const PdfButton = ({ sec, label = 'PDF' }) => (
+  <button type="button" className="btn btn-sm btn-ghost no-print" onClick={() => printSection(sec)}>↓ {label}</button>
+);
+
 function PlateLayout({ title, plates, PW, PH, check }) {
   if (!plates.length) return null;
   return (
-    <section className="stack" style={{ gap: 14 }}>
-      <div className="row between"><h2 className="h2">{title}</h2><span className="muted small">{mm(PW)} × {mm(PH)} mm</span></div>
+    <section className="stack plate-section" style={{ gap: 14 }} data-sec="plader alt">
+      <div className="row between"><h2 className="h2">{title}</h2><div className="row" style={{ gap: 10 }}><span className="muted small">{mm(PW)} × {mm(PH)} mm · {plates.length} plader</span><PdfButton sec="plader" /></div></div>
       {check.missing.length === 0
         ? <div className="ok">✓ Alle positioner er lagt ud: {check.list.map((c) => `pos. ${c.pos} (${c.placed} dele)`).join(' · ')}</div>
         : <div className="warn">Mangler på pladerne: {check.missing.map((c) => `pos. ${c.pos} – ${c.placed} af ${c.expected} dele`).join(' · ')}</div>}
@@ -99,8 +112,35 @@ export default function Skaereliste({ project, ws, updateProject, updateSettings
 
       {res.tooBig.length > 0 && <div className="warn">{res.tooBig.join(' · ')}</div>}
 
-      <section className="card">
-        <CardHead title="Moduler">Ret mål pr. linje – standard kommer fra prislisten</CardHead>
+      <div className="row between no-print">
+        <span className="muted small">Hent som PDF: vælg “Gem som PDF” som printer i dialogen.</span>
+        <div className="row" style={{ gap: 8 }}>
+          <PdfButton sec="moduler" label="Moduler" />
+          <PdfButton sec="liste" label="Skæreliste" />
+          <PdfButton sec="plader" label="Pladeudlægning" />
+          <button type="button" className="btn btn-sm btn-primary" onClick={() => printSection('alt')}>↓ Alt som én PDF</button>
+        </div>
+      </div>
+
+      <div className="print-head">
+        <div className="row between" style={{ alignItems: 'flex-end' }}>
+          <div className="stack" style={{ gap: 2 }}>
+            <span className="eyebrow">{st.firma}</span>
+            <span className="h2">Skæreliste · {project.customer?.projekt || 'Projekt'}</span>
+            <span className="small">{project.customer?.navn}{project.customer?.adresse ? ' · ' + project.customer.adresse : ''}</span>
+          </div>
+          <span className="small num">{new Date().toLocaleDateString('da-DK')}</span>
+        </div>
+        <p className="xs muted" style={{ margin: '6px 0 0' }}>
+          {st.pladeTyk} mm: {mm(res.PW)} × {mm(res.PH)} mm, {res.summary.plates} plader · {st.bagTyk} mm: {mm(res.BW)} × {mm(res.BH)} mm, {res.bagSummary.plates} plader · savsnit {st.savsnit} mm
+        </p>
+      </div>
+
+      <section className="card" data-sec="moduler alt">
+        <div className="card-head">
+          <h2 className="h2">Moduler</h2>
+          <div className="row" style={{ gap: 10 }}><span className="muted small no-print">Ret mål pr. linje – standard kommer fra prislisten</span><PdfButton sec="moduler" /></div>
+        </div>
         {res.cabRows.length === 0 ? <p className="muted small" style={{ padding: 24, margin: 0 }}>Ingen moduler i projektet endnu.</p> : (
           <div className="scroll">
             <table className="tbl">
@@ -127,8 +167,11 @@ export default function Skaereliste({ project, ws, updateProject, updateSettings
         )}
       </section>
 
-      <section className="card">
-        <CardHead title="Skæreliste">Pr. position</CardHead>
+      <section className="card" data-sec="liste alt">
+        <div className="card-head">
+          <h2 className="h2">Skæreliste</h2>
+          <div className="row" style={{ gap: 10 }}><span className="muted small">Pr. position</span><PdfButton sec="liste" /></div>
+        </div>
         <div className="scroll">
           <table className="tbl">
             <thead><tr><th>Pos.</th><th>Del</th><th>Modul</th><th>Materiale</th><th className="right">Længde</th><th className="right">Bredde</th><th className="right">Antal</th></tr></thead>

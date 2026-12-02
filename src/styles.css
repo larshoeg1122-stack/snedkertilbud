@@ -150,10 +150,30 @@ a { color: var(--ink); }
 .login { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
 .login form { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 18px; }
 
+.print-head { display: none; }
+
 /* ---------- print: kun dokumentet ---------- */
 @media print {
-  body { background: #fff; }
+  @page { size: A4; margin: 12mm; }
+  body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .header, .aside, .no-print { display: none !important; }
   .main { padding: 0; display: block; }
   .paper { box-shadow: none; border: 0; padding: 0; max-width: none; }
+
+  /* Skæreliste: udskriv kun den valgte del */
+  body[data-print] .content > :not(.print-head) { display: none !important; }
+  body[data-print="moduler"] .content > [data-sec~="moduler"],
+  body[data-print="liste"] .content > [data-sec~="liste"],
+  body[data-print="plader"] .content > [data-sec~="plader"],
+  body[data-print="alt"] .content > [data-sec~="alt"] { display: flex !important; }
+  body[data-print] .content > section.card[data-sec] { display: block !important; }
+  body[data-print] .print-head { display: block; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--ink); }
+  body[data-print] .content { gap: 18px; }
+  body[data-print] .card { border-color: #bbb; break-inside: auto; }
+  body[data-print] .tbl { font-size: 11px; }
+  body[data-print] .tbl tr { break-inside: avoid; }
+  body[data-print] .input.cell { border: 0; min-height: 0; padding: 0; }
+  body[data-print="alt"] .plate-section { break-before: page; }
+  body[data-print] .plates { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  body[data-print] .plates figure { break-inside: avoid; }
 }
