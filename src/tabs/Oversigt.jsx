@@ -4,12 +4,18 @@
 import { useMemo, useState } from 'react';
 import { STATUSES, ST } from '../lib/defaults.js';
 import { computeProject, fmt } from '../lib/calc.js';
-import { RATE1_PCT, forloebOf, naesteSkridt, raterOf, setBetalt, withStatus } from '../lib/forloeb.js';
+import { RATE1_PCT, forloebOf, naesteSkridt, raterOf, setBetalt, setTrinDato, withStatus } from '../lib/forloeb.js';
 import { SectionHead, CardHead } from '../components/ui.jsx';
 
 const kort = (iso) => (iso ? new Date(iso).toLocaleDateString('da-DK', { day: 'numeric', month: 'short' }) : '');
 const lang = (iso) => (iso ? new Date(iso).toLocaleDateString('da-DK', { day: 'numeric', month: 'long', year: 'numeric' }) : '—');
 const kortNavn = (n) => n.replace('Overslagstilbud', 'Overslag');
+// ISO-tidspunkt → yyyy-mm-dd i lokal tid (til datofelter).
+const ymd = (iso) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+};
 
 // Én farve pr. trin i forløbet (bruges både i forløbet og i kalenderen).
 export const TRIN_FARVE = ['#8A8072', '#C49A64', '#7D8A72', '#4F78A8', '#2F7D4F', '#B0562F', '#1A1714'];
@@ -195,6 +201,20 @@ export default function Oversigt({ projects, mails, ws, project, updateProject, 
           </div>
           <div className="card-pad">
             <Forloeb p={valgt.p} onSet={(i) => saetStatus(valgt.p, i)} />
+            <div className="trin-datoer">
+              {STATUSES.map((navn, i) => {
+                const s = valgt.p.status || 0, fl = forloebOf(valgt.p);
+                const v = i === 0 ? fl[0] || valgt.dato : fl[i];
+                return (
+                  <label key={navn} className="field" style={{ gap: 4, opacity: i <= s ? 1 : 0.45 }}>
+                    <span className="xs muted">{kortNavn(navn)}</span>
+                    <input type="date" className="input" style={{ minHeight: 36, padding: '0 8px', fontSize: 13 }} disabled={i > s}
+                      aria-label={'Dato for ' + navn} value={ymd(v)}
+                      onChange={(e) => updateProject(valgt.p.id, (x) => setTrinDato(x, i, e.target.value))} />
+                  </label>
+                );
+              })}
+            </div>
             <div className="grid g4">
               <div className="stack" style={{ gap: 4 }}>
                 <span className="eyebrow">Kunde</span>
