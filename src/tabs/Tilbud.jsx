@@ -46,28 +46,31 @@ export default function Tilbud({ project, ws, calc, initialDoc }) {
         )}
       </div>
 
-      <article className="paper">
+      <article className="paper doc">
+        <div className="doc-top">
+        <span className="doc-stripe" aria-hidden="true" />
         <div className="row between" style={{ alignItems: 'flex-start' }}>
           <div className="stack" style={{ gap: 4 }}>
-            <span className="brand-name" style={{ fontSize: 22 }}>{st.firma}</span>
-            <span className="muted small">{st.firmaInfo}</span>
-            <span className="muted small">{st.firmaKontakt}</span>
+            <span className="doc-firma">{st.firma}</span>
+            <span className="doc-meta">{st.firmaInfo}</span>
+            <span className="doc-meta">{st.firmaKontakt}</span>
           </div>
           <div className="stack right" style={{ gap: 4 }}>
-            <span className="eyebrow">{D.titel || D.navn}</span>
-            <span className="num small">Nr. {nr}</span>
-            <span className="num small">Dato {today.toLocaleDateString('da-DK')}</span>
+            <span className="doc-eyebrow">{D.titel || D.navn}</span>
+            <span className="num doc-meta">Nr. {nr}</span>
+            <span className="num doc-meta">Dato {today.toLocaleDateString('da-DK')}</span>
+            {doc === 'tilbud' && <span className="num doc-meta">Gyldig til {valid}</span>}
           </div>
         </div>
 
         <div className="stack" style={{ gap: 4 }}>
-          <span className="eyebrow">Til</span>
+          <span className="doc-eyebrow">Til</span>
           <span className="strong">{c.navn || '—'}</span>
           {c.adresse && <span className="small">{c.adresse}</span>}
           {(c.email || c.tlf) && <span className="small muted">{[c.email, c.tlf].filter(Boolean).join(' · ')}</span>}
         </div>
 
-        <h2 className="display" style={{ fontSize: 36 }}>{c.projekt || 'Projekt'}</h2>
+        <h2 className="doc-title">{c.projekt || 'Projekt'}</h2>
 
         {doc === 'overslag' ? (
           <>
@@ -82,7 +85,7 @@ export default function Tilbud({ project, ws, calc, initialDoc }) {
           </>
         ) : (
           <div className="doc-lines with-pos">
-            <div className="muted xs" style={{ textTransform: 'uppercase', letterSpacing: '0.04em' }}><span>Pos.</span><span>Beskrivelse</span><span className="right">Antal</span><span className="right">Stk.-pris</span><span className="right">Beløb</span></div>
+            <div className="doc-head"><span>Pos.</span><span>Beskrivelse</span><span className="right">Antal</span><span className="right">Stk.-pris</span><span className="right">Beløb</span></div>
             {calc.rows.map((l) => (
               <div key={l.id}>
                 <span className="num">{l.pos}</span>
@@ -116,7 +119,7 @@ export default function Tilbud({ project, ws, calc, initialDoc }) {
           {rate && <div className="muted small"><span>Heraf moms</span><span className="num">{fmt(momsAf(rate.beloeb))}</span></div>}
         </div>
 
-        <p className="muted small" style={{ margin: 0 }}>
+        <p className="doc-note">
           {D.rate === 1
             ? `1. rate udgør ${RATE1_PCT} % af den aftalte pris og faktureres ved accept af tilbuddet. Betaling senest 8 dage fra fakturadato til ${st.bank}. Angiv fakturanr. ${nr}.`
             : D.rate === 2
@@ -127,6 +130,11 @@ export default function Tilbud({ project, ws, calc, initialDoc }) {
               ? `Tilbuddet er gældende til ${valid}. Lågemål er angivet med ${st.fuge} mm fuge på hver kant.`
               : 'Overslaget er uforpligtende og vejledende.'}
         </p>
+        </div>
+        <div className="doc-foot">
+          <span className="doc-eyebrow">{st.docOverskrift}</span>
+          <p>{st.docTekst}</p>
+        </div>
       </article>
     </>
   );

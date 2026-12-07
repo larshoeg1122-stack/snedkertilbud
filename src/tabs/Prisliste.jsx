@@ -206,6 +206,8 @@ export default function Prisliste({ ws, updateWs, updateSettings }) {
             <TextField label="Adresse og CVR" value={st.firmaInfo} onChange={s('firmaInfo')} />
             <TextField label="Kontakt" value={st.firmaKontakt} onChange={s('firmaKontakt')} />
             <TextField label="Bankoplysninger" value={st.bank} onChange={s('bank')} />
+            <TextField label="Overskrift nederst på tilbud" value={st.docOverskrift} onChange={s('docOverskrift')} />
+            <TextField label="Tekst nederst på tilbud" value={st.docTekst} onChange={s('docTekst')} />
           </div>
         </div>
       </section>

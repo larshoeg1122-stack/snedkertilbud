@@ -114,7 +114,9 @@ export const DEFAULT_SETTINGS = {
   inboxAuto: true,
   catalogVersion: 6,
   firma: '[DIT FIRMANAVN] Snedkeri', firmaInfo: '[Adresse] · CVR [00000000]', firmaKontakt: '[telefon] · [e-mail]',
-  bank: 'Reg. [0000] · Konto [0000000000]'
+  bank: 'Reg. [0000] · Konto [0000000000]',
+  docOverskrift: 'Ærlige materialer, varig dybde',
+  docTekst: 'Massivt træ får karakter med alderen og giver rummet varme og ro. Vi bygger til at holde – med omhu i hver samling og hver overflade.'
 };
 
 export const emptyCustomer = () => ({
