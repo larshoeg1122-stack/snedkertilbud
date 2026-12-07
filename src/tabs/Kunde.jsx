@@ -90,7 +90,7 @@ export default function Kunde({ project, projects, updateProject, deleteProject,
         </div>
         {adding && <NewInquiry onCancel={() => setAdding(false)} onCreate={async (cust) => { await createProject(cust); setAdding(false); }} />}
         <div className="scroll">
-          <table className="tbl">
+          <table className="tbl stack-sm">
             <thead><tr><th>Dato</th><th>Kunde</th><th>Projekt</th><th>Status</th><th className="right">Tilbud inkl. moms</th></tr></thead>
             <tbody>
               {list.map((r) => {
@@ -98,16 +98,16 @@ export default function Kunde({ project, projects, updateProject, deleteProject,
                 return (
                   <tr key={r.p.id} onClick={() => setCurrentId(r.p.id)} aria-current={active ? 'true' : undefined}
                     style={{ cursor: 'pointer', background: active ? 'var(--soft)' : undefined }}>
-                    <td className="num" style={{ whiteSpace: 'nowrap', boxShadow: active ? 'inset 3px 0 0 var(--ink)' : undefined }}>{fmtShort(r.dato)}</td>
-                    <td>
+                    <td className="num" data-label="Dato" style={{ whiteSpace: 'nowrap', boxShadow: active ? 'inset 3px 0 0 var(--ink)' : undefined }}>{fmtShort(r.dato)}</td>
+                    <td data-label="Kunde">
                       <button type="button" onClick={(e) => { e.stopPropagation(); setCurrentId(r.p.id); }}
                         style={{ background: 'none', border: 0, padding: 0, textAlign: 'left', fontWeight: active ? 600 : 500 }}>
                         {r.p.customer?.navn || 'Uden navn'}
                       </button>
                     </td>
-                    <td className="muted">{r.p.customer?.projekt || '—'}</td>
-                    <td><span className="pill" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{STATUSES[r.p.status] || STATUSES[0]}</span></td>
-                    <td className="right num">{r.total > 0 ? fmt(r.total) : <span className="muted">—</span>}</td>
+                    <td className="muted" data-label="Projekt">{r.p.customer?.projekt || '—'}</td>
+                    <td data-label="Status"><span className="pill" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{STATUSES[r.p.status] || STATUSES[0]}</span></td>
+                    <td className="right num" data-label="Tilbud inkl. moms">{r.total > 0 ? fmt(r.total) : <span className="muted">—</span>}</td>
                   </tr>
                 );
               })}

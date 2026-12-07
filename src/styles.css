@@ -189,6 +189,62 @@ a { color: var(--ink); }
 .print-head { display: none; }
 
 /* ---------- print: kun dokumentet ---------- */
+/* ---------- telefon ---------- */
+@media (max-width: 760px) {
+  html, body { font-size: 15px; }
+  /* Headeren følger ikke med ned – fanerne ligger på én linje, man stryger sidelæns */
+  .header { position: static; padding-top: env(safe-area-inset-top); }
+  .header-inner { padding-top: 12px; padding-bottom: 8px; gap: 10px; }
+  .header-inner > .row { width: 100%; flex-wrap: nowrap; }
+  .header-inner > .row .select { min-width: 0 !important; flex: 1 1 auto; }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 0; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: none; padding: 10px 12px 12px; gap: 6px; }
+  .tab-sub { display: none; }
+  .btn { white-space: nowrap; }
+  .main { padding-top: 20px; padding-bottom: 48px; gap: 20px; }
+  .content { flex-basis: 100%; gap: 16px; }
+  .aside { flex-basis: 100%; }
+  .card-head { padding: 14px 16px; }
+  .card-pad { padding: 16px; }
+  .tbl th:first-child, .tbl td:first-child { padding-left: 16px; }
+  .tbl th:last-child, .tbl td:last-child { padding-right: 16px; }
+  .display { font-size: 34px; }
+  /* 16 px i felter, så iPhone ikke zoomer ind, når man trykker i et felt */
+  .input, .textarea, .select { font-size: 16px; }
+  .code { word-break: break-all; }
+  .plates { grid-template-columns: minmax(0, 1fr); }
+  .tile { padding: 14px; }
+  .tile .big { font-size: 26px; }
+  .trin-datoer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .steps-wrap { overflow-x: auto; margin: 0 -16px; padding: 0 16px; }
+  /* Tilbud/faktura: stk.-prisen skjules, så beskrivelsen får plads */
+  .paper { gap: 22px; }
+  .paper .display { font-size: 28px; }
+  .doc-lines > div { grid-template-columns: minmax(0, 1fr) 56px 0 96px; gap: 8px; font-size: 13px; }
+  .doc-lines.with-pos > div { grid-template-columns: 24px minmax(0, 1fr) 56px 96px; }
+  .doc-lines.with-pos > div > :nth-child(4) { display: none; }
+  .doc-lines:not(.with-pos) > div > :nth-child(3) { display: none; }
+  .totals { max-width: none; }
+}
+@media (max-width: 480px) {
+  .g2 { grid-template-columns: minmax(0, 1fr); }
+  .brand-name { font-size: 17px; }
+}
+
+/* Tabeller der bliver til kort på telefonen: én linje pr. felt med overskriften til venstre */
+@media (max-width: 640px) {
+  .tbl.stack-sm thead { display: none; }
+  .tbl.stack-sm, .tbl.stack-sm tbody { display: block; }
+  .tbl.stack-sm tr { display: block; padding: 12px 16px; border-top: 1px solid var(--line-soft); }
+  .tbl.stack-sm td { display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 0; padding: 4px 0 !important; text-align: right; width: auto !important; min-width: 0 !important; box-shadow: none !important; }
+  .tbl.stack-sm td[data-label]::before { content: attr(data-label); flex: none; color: var(--muted); font-size: 12px; text-align: left; }
+  .tbl.stack-sm td.full { display: block; text-align: left; overflow-x: auto; }
+  .tbl.stack-sm td.full + td.full { padding-top: 8px !important; }
+  .tbl.stack-sm td.empty { display: none; }
+  .tbl.stack-sm tr[aria-current] { box-shadow: inset 3px 0 0 var(--ink); }
+}
+
 @media print {
   @page { size: A4; margin: 12mm; }
   body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }

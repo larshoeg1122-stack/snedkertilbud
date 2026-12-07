@@ -197,17 +197,17 @@ function Lines({ project, ws, calc, setLines }) {
         <p className="muted small" style={{ padding: 24, margin: 0 }}>Ingen linjer endnu.</p>
       ) : (
         <div className="scroll">
-          <table className="tbl">
+          <table className="tbl stack-sm">
             <thead><tr><th>Pos.</th><th>Element</th><th>Materiale / front</th><th>Antal</th><th className="right">Stk.-pris</th><th className="right">I alt</th><th><span className="sr-only">Slet</span></th></tr></thead>
             <tbody>
               {calc.rows.map((l) => (
                 <tr key={l.id}>
-                  <td className="num strong" style={{ width: 56 }}>{l.pos}</td>
-                  <td>
+                  <td className="num strong" data-label="Pos." style={{ width: 56 }}>{l.pos}</td>
+                  <td className="full">
                     <div>{l.docNavn}</div>
                     <div className="muted xs">{l.katNavn}{l.isFront && ' · skab ' + l.fc.skab + ' → låge ' + l.fc.laage}</div>
                   </td>
-                  <td>
+                  <td className="full">
                     <select className="select" aria-label="Materiale" value={l.matId} onChange={(e) => upd(l.id, { matId: e.target.value })}>
                       {ws.materials.map((m) => <option key={m.id} value={m.id}>{m.navn}</option>)}
                     </select>
@@ -218,7 +218,7 @@ function Lines({ project, ws, calc, setLines }) {
                       </select>
                     )}
                   </td>
-                  <td>
+                  <td data-label="Antal">
                     {l.isReol ? (
                       <div className="row" style={{ gap: 6 }}>
                         <div className="unit" style={{ width: 120 }}><input className="input cell numeric" aria-label={'Væglængde for ' + l.navn} value={l.b || ''} onChange={(e) => upd(l.id, { b: e.target.value, antal: reolFag(e.target.value, l.it.fagB) })} /><span>mm</span></div>
@@ -226,9 +226,9 @@ function Lines({ project, ws, calc, setLines }) {
                       </div>
                     ) : <Stepper label="Antal" value={l.antal} step={l.enhed !== 'stk' ? 0.5 : 1} onChange={(v) => upd(l.id, { antal: v })} />}
                   </td>
-                  <td className="right num">{fmt(l.unit)}</td>
-                  <td className="right num strong">{fmt(l.total)}</td>
-                  <td><button className="btn-icon" aria-label={'Slet ' + l.docNavn} onClick={() => del(l.id)}><TrashIcon /></button></td>
+                  <td className="right num" data-label="Stk.-pris">{fmt(l.unit)}</td>
+                  <td className="right num strong" data-label="I alt">{fmt(l.total)}</td>
+                  <td data-label="Slet linje"><button className="btn-icon" aria-label={'Slet ' + l.docNavn} onClick={() => del(l.id)}><TrashIcon /></button></td>
                 </tr>
               ))}
             </tbody>

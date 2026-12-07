@@ -200,7 +200,7 @@ export default function Oversigt({ projects, mails, ws, project, updateProject, 
             </div>
           </div>
           <div className="card-pad">
-            <Forloeb p={valgt.p} onSet={(i) => saetStatus(valgt.p, i)} />
+            <div className="steps-wrap"><Forloeb p={valgt.p} onSet={(i) => saetStatus(valgt.p, i)} /></div>
             <div className="trin-datoer">
               {STATUSES.map((navn, i) => {
                 const s = valgt.p.status || 0, fl = forloebOf(valgt.p);
@@ -250,7 +250,7 @@ export default function Oversigt({ projects, mails, ws, project, updateProject, 
         </CardHead>
         {shown.length === 0 ? <p className="muted small" style={{ padding: 24, margin: 0 }}>Ingen projekter her.</p> : (
           <div className="scroll">
-            <table className="tbl">
+            <table className="tbl stack-sm">
               <thead>
                 <tr>
                   <th>Kunde</th>
@@ -267,15 +267,15 @@ export default function Oversigt({ projects, mails, ws, project, updateProject, 
                   return (
                     <tr key={p.id} onClick={() => setCurrentId(p.id)} aria-current={active ? 'true' : undefined}
                       style={{ cursor: 'pointer', background: active ? 'var(--soft)' : undefined }}>
-                      <td style={{ minWidth: 170, boxShadow: active ? 'inset 3px 0 0 var(--ink)' : undefined }}>
+                      <td className="full" style={{ minWidth: 170, boxShadow: active ? 'inset 3px 0 0 var(--ink)' : undefined }}>
                         <button type="button" className="link-btn" style={{ fontWeight: active ? 600 : 500 }} onClick={(e) => { e.stopPropagation(); setCurrentId(p.id); }}>{p.customer?.navn || 'Uden navn'}</button>
                         <div className="muted xs">{p.customer?.projekt || '—'} · {kort(dato)}</div>
                       </td>
-                      <td><Forloeb p={p} onSet={(i) => saetStatus(p, i)} /></td>
-                      <td className="right num">{brutto > 0 ? fmt(brutto) : <span className="muted">—</span>}</td>
-                      <td><Rate p={p} nr={1} onFaktura={(d) => openDoc(p.id, d)} onBetalt={betalt(p)} /></td>
-                      <td><Rate p={p} nr={2} onFaktura={(d) => openDoc(p.id, d)} onBetalt={betalt(p)} /></td>
-                      <td className="small" style={{ minWidth: 150 }}>{naesteSkridt(p)}</td>
+                      <td className="full"><Forloeb p={p} onSet={(i) => saetStatus(p, i)} /></td>
+                      <td className="right num" data-label="Pris inkl. moms">{brutto > 0 ? fmt(brutto) : <span className="muted">—</span>}</td>
+                      <td data-label="1. rate"><Rate p={p} nr={1} onFaktura={(d) => openDoc(p.id, d)} onBetalt={betalt(p)} /></td>
+                      <td data-label="2. rate"><Rate p={p} nr={2} onFaktura={(d) => openDoc(p.id, d)} onBetalt={betalt(p)} /></td>
+                      <td className="small" data-label="Næste skridt" style={{ minWidth: 150 }}>{naesteSkridt(p)}</td>
                     </tr>
                   );
                 })}
