@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
   if (!token) return new Response('Missing token', { status: 401 });
 
   const { data: ws } = await supabase
-    .from('workspaces').select('owner_id, settings').eq('inbox_token', token).maybeSingle();
+    .from('workspaces').select('id, owner_id, settings').eq('inbox_token', token).maybeSingle();
   if (!ws) return new Response('Unknown token', { status: 401 });
 
   let payload: Record<string, any> = {};
@@ -55,13 +55,13 @@ Deno.serve(async (req) => {
 
   if (ws.settings?.inboxAuto !== false) {
     const { data: p, error } = await supabase.from('projects').insert({
-      owner_id: ws.owner_id, status: 0, customer: customerFromMail(mail), lines: []
+      owner_id: ws.owner_id, workspace_id: ws.id, status: 0, customer: customerFromMail(mail), lines: []
     }).select('id').single();
     if (error) return new Response(error.message, { status: 500 });
     project_id = p.id;
   }
 
-  const { error } = await supabase.from('inbox_mails').insert({ owner_id: ws.owner_id, project_id, ...mail });
+  const { error } = await supabase.from('inbox_mails').insert({ owner_id: ws.owner_id, workspace_id: ws.id, project_id, ...mail });
   if (error) return new Response(error.message, { status: 500 });
   return new Response('ok');
 });

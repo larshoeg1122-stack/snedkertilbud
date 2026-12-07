@@ -6,7 +6,35 @@ import { CATALOG_VERSION, DEFAULT_MODULES, DEFAULT_REOLER, BAD_SKUFFER_MAP, DEFA
 
 const WS_FIELDS = ['materials', 'front_models', 'prices', 'settings'];
 
-export function useStore(session) {
+// Snedkerier (workspaces), som den indloggede bruger ejer.
+export async function hentFirmaer() {
+  const { data, error } = await supabase.from('workspaces').select('id, settings, created_at').order('created_at');
+  if (error) throw error;
+  const { data: ps, error: e2 } = await supabase.from('projects').select('workspace_id');
+  if (e2) throw e2;
+  const antal = {};
+  for (const p of ps || []) antal[p.workspace_id] = (antal[p.workspace_id] || 0) + 1;
+  return (data || []).map((w) => ({ id: w.id, navn: w.settings?.firma || 'Uden navn', antal: antal[w.id] || 0, logo: w.settings?.logo || null }));
+}
+
+// Nyt snedkeri: samme opbygning af prislisten, men alle priser står på 0 og skal sættes ind igen.
+export async function opretFirma(navn) {
+  const nul = (arr, k, v) => arr.map((x) => (x[k] !== undefined ? { ...x, [k]: v } : x));
+  const settings = {
+    ...DEFAULT_SETTINGS, firma: navn, forsideNavn: '', firmaInfo: '', firmaKontakt: '', bank: '', logo: null,
+    timepris: '0', levering: '0', avance: '0', frontM2: '0', catalogVersion: CATALOG_VERSION
+  };
+  const { data, error } = await supabase.from('workspaces').insert({
+    materials: nul(DEFAULT_MATERIALS, 'faktor', '1'),
+    front_models: nul(DEFAULT_FRONT_MODELS, 'faktor', '1'),
+    prices: nul(DEFAULT_PRICES, 'pris', '0'),
+    settings
+  }).select('id').single();
+  if (error) throw error;
+  return data.id;
+}
+
+export function useStore(session, wsId) {
   const [ws, setWs] = useState(null);
   const [projects, setProjects] = useState([]);
   const [mails, setMails] = useState([]);
@@ -29,26 +57,20 @@ export function useStore(session) {
 
   /* ---------- indlæsning ---------- */
   const loadProjects = useCallback(async () => {
-    const { data, error } = await supabase.from('projects').select('*').order('updated_at', { ascending: false });
+    const { data, error } = await supabase.from('projects').select('*').eq('workspace_id', wsId).order('updated_at', { ascending: false });
     fail(error);
     projRef.current = data || [];
     setProjects(projRef.current);
     return projRef.current;
-  }, []);
+  }, [wsId]);
 
   useEffect(() => {
-    if (!session) return;
+    if (!session || !wsId) return;
     let cancelled = false;
     (async () => {
-      let { data: w, error: e1 } = await supabase.from('workspaces').select('*').maybeSingle();
+      let { data: w, error: e1 } = await supabase.from('workspaces').select('*').eq('id', wsId).maybeSingle();
       fail(e1);
-      if (!w) {
-        const res = await supabase.from('workspaces').insert({
-          materials: DEFAULT_MATERIALS, front_models: DEFAULT_FRONT_MODELS, prices: DEFAULT_PRICES, settings: DEFAULT_SETTINGS
-        }).select().single();
-        fail(res.error);
-        w = res.data;
-      }
+      if (!w && !e1) fail(new Error('Snedkeriet blev ikke fundet. Vælg et andet.'));
       if (cancelled || !w) return;
       // Opdatér ældre værksteder til det nyeste katalog (kører én gang pr. version).
       const ver = w.settings?.catalogVersion ?? 1;
@@ -95,27 +117,27 @@ export function useStore(session) {
 
       let ps = await loadProjects();
       if (!ps.length) {
-        const res = await supabase.from('projects').insert({ customer: emptyCustomer(), lines: [] }).select().single();
+        const res = await supabase.from('projects').insert({ workspace_id: wsId, customer: emptyCustomer(), lines: [] }).select().single();
         fail(res.error);
         if (res.data) { ps = [res.data]; projRef.current = ps; setProjects(ps); }
       }
       if (!cancelled) setCurrentId(ps[0]?.id ?? null);
 
-      const { data: m, error: e3 } = await supabase.from('inbox_mails').select('*').order('received_at', { ascending: false }).limit(100);
+      const { data: m, error: e3 } = await supabase.from('inbox_mails').select('*').eq('workspace_id', wsId).order('received_at', { ascending: false }).limit(100);
       fail(e3);
       if (!cancelled) setMails(m || []);
     })();
 
     const channel = supabase
-      .channel('inbox')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'inbox_mails' }, (payload) => {
+      .channel('inbox-' + wsId)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'inbox_mails', filter: 'workspace_id=eq.' + wsId }, (payload) => {
         setMails((m) => [payload.new, ...m.filter((x) => x.id !== payload.new.id)]);
         if (payload.new.project_id) loadProjects();
       })
       .subscribe();
 
     return () => { cancelled = true; supabase.removeChannel(channel); };
-  }, [session, loadProjects]);
+  }, [session, wsId, loadProjects]);
 
   /* ---------- workspace ---------- */
   const updateWs = useCallback((fn) => {
@@ -145,14 +167,14 @@ export function useStore(session) {
   }, [schedule]);
 
   const createProject = useCallback(async (customer = emptyCustomer(), lines = []) => {
-    const { data, error } = await supabase.from('projects').insert({ customer, lines, status: 0 }).select().single();
+    const { data, error } = await supabase.from('projects').insert({ workspace_id: wsId, customer, lines, status: 0 }).select().single();
     fail(error);
     if (!data) return null;
     projRef.current = [data, ...projRef.current];
     setProjects(projRef.current);
     setCurrentId(data.id);
     return data;
-  }, []);
+  }, [wsId]);
 
   const deleteProject = useCallback(async (id) => {
     const { error } = await supabase.from('projects').delete().eq('id', id);

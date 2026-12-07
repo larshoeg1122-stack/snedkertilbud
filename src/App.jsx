@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { isConfigured, supabase } from './lib/supabase.js';
-import { useStore } from './lib/useStore.js';
+import { useStore, hentFirmaer, opretFirma } from './lib/useStore.js';
+import { Billede } from './components/Mappe.jsx';
 import { computeProject } from './lib/calc.js';
 import Aside from './components/Aside.jsx';
 import Kunde from './tabs/Kunde.jsx';
@@ -35,7 +36,66 @@ export default function App() {
   if (!isConfigured) return <NotConfigured />;
   if (session === undefined) return <div className="login muted">Indlæser …</div>;
   if (!session) return <Login />;
-  return <Workspace session={session} />;
+  return <Snedkerier session={session} />;
+}
+
+// Efter login vælger man snedkeri (eller opretter et nyt). Valget huskes, til fanen lukkes eller man logger ud.
+const VALGT = 'snedkeri';
+function Snedkerier({ session }) {
+  const [wsId, setWsId] = useState(() => sessionStorage.getItem(VALGT));
+  const vaelg = (id) => { if (id) sessionStorage.setItem(VALGT, id); else sessionStorage.removeItem(VALGT); setWsId(id); };
+  if (!wsId) return <Firmavalg onVaelg={vaelg} />;
+  return <Workspace key={wsId} session={session} wsId={wsId} onSkift={() => vaelg(null)} />;
+}
+
+function Firmavalg({ onVaelg }) {
+  const [firmaer, setFirmaer] = useState(null);
+  const [fejl, setFejl] = useState('');
+  const [navn, setNavn] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    hentFirmaer().then(setFirmaer).catch((e) => setFejl(e.code === '42703' || /workspace_id/.test(e.message || '')
+      ? 'Databasen skal opdateres, før du kan have flere snedkerier. Kør filen supabase/migrations/20261208000000_flere_snedkerier.sql i Supabase → SQL Editor, og genindlæs siden.'
+      : e.message || String(e)));
+  }, []);
+  const opret = async (e) => {
+    e.preventDefault();
+    if (!navn.trim()) return;
+    setBusy(true); setFejl('');
+    try { onVaelg(await opretFirma(navn.trim())); } catch (x) {
+      setFejl(/duplicate|unique/i.test(x.message || '') ? 'Databasen tillader kun ét snedkeri endnu. Kør filen supabase/migrations/20261208000000_flere_snedkerier.sql i Supabase → SQL Editor.' : x.message || String(x));
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="login">
+      <div className="stack firmavalg" style={{ gap: 20 }}>
+        <span className="eyebrow">• Snedkertilbud</span>
+        <h1 className="display" style={{ fontSize: 44 }}>Vælg snedkeri</h1>
+        {fejl && <div className="warn" role="alert">{fejl}</div>}
+        {!firmaer && !fejl && <span className="muted">Henter …</span>}
+        {firmaer && (
+          <div className="stack" style={{ gap: 10 }}>
+            {firmaer.map((f) => (
+              <button key={f.id} className="firma-kort" onClick={() => onVaelg(f.id)}>
+                <span className="firma-logo">{f.logo ? <Billede path={f.logo} alt="" /> : <span>{f.navn.slice(0, 1).toUpperCase()}</span>}</span>
+                <span className="stack" style={{ gap: 2 }}><span className="strong">{f.navn}</span><span className="muted small">{f.antal} {f.antal === 1 ? 'projekt' : 'projekter'}</span></span>
+                <span aria-hidden="true" className="muted">→</span>
+              </button>
+            ))}
+            {!firmaer.length && <p className="muted" style={{ margin: 0 }}>Du har ikke noget snedkeri endnu. Opret det første herunder.</p>}
+          </div>
+        )}
+        <form onSubmit={opret} className="stack" style={{ gap: 10, borderTop: '1px solid var(--line)', paddingTop: 20 }}>
+          <label htmlFor="nytfirma" className="label">Nyt snedkeri</label>
+          <input id="nytfirma" className="input" placeholder="Fx Nordisk Møbelsnedkeri" value={navn} onChange={(e) => setNavn(e.target.value)} />
+          <span className="muted xs">Starter med en tom tilbudsliste: prislisten har samme opbygning, men alle priser står på 0 og skal sættes ind.</span>
+          <button className="btn btn-primary" disabled={busy || !navn.trim()}>{busy ? 'Opretter …' : '+ Opret snedkeri'}</button>
+        </form>
+        <button type="button" className="btn btn-ghost" onClick={() => { sessionStorage.removeItem(VALGT); supabase.auth.signOut(); }}>Log ud</button>
+      </div>
+    </div>
+  );
 }
 
 function NotConfigured() {
@@ -91,8 +151,8 @@ function Login() {
   );
 }
 
-function Workspace({ session }) {
-  const store = useStore(session);
+function Workspace({ session, wsId, onSkift }) {
+  const store = useStore(session, wsId);
   const [tab, setTab] = useState('kunde');
   const [docReq, setDocReq] = useState(null);
   const { ws, projects, current, currentId, setCurrentId, createProject, saving, error, setError } = store;
@@ -101,7 +161,14 @@ function Workspace({ session }) {
   useEffect(() => { window.scrollTo(0, 0); }, [tab, docReq?.n]);
 
   if (!ws || !current) {
-    return <div className="login muted">{error ? <div className="warn">{error}</div> : 'Indlæser værkstedet …'}</div>;
+    return (
+      <div className="login muted">
+        <div className="stack" style={{ gap: 12, maxWidth: 520 }}>
+          {error ? <div className="warn">{/workspace_id/.test(error) ? 'Databasen skal opdateres: kør supabase/migrations/20261208000000_flere_snedkerier.sql i Supabase → SQL Editor.' : error}</div> : 'Indlæser snedkeriet …'}
+          {error && <button className="btn" onClick={onSkift}>Tilbage til valg af snedkeri</button>}
+        </div>
+      </div>
+    );
   }
   const T = TABS.find((t) => t.id === tab);
   // Åbn et bestemt dokument (fx faktura for 1. rate) for et projekt i fanen Tilbud.
@@ -126,7 +193,8 @@ function Workspace({ session }) {
               ))}
             </select>
             <button className="btn btn-sm" onClick={() => { createProject(); goTab('kunde'); }}>+ Nyt projekt</button>
-            <button className="btn btn-sm btn-ghost" onClick={() => supabase.auth.signOut()}>Log ud</button>
+            <button className="btn btn-sm" onClick={onSkift}>Skift snedkeri</button>
+            <button className="btn btn-sm btn-ghost" onClick={() => { sessionStorage.removeItem(VALGT); supabase.auth.signOut(); }}>Log ud</button>
           </div>
         </div>
         <nav className="tabs" aria-label="Faner">
