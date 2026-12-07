@@ -407,3 +407,12 @@ a { color: var(--ink); }
 .mp-brand-img { display: block; width: 84cqw; max-height: 62cqw; object-fit: contain; margin-top: 4cqw; }
 .mp-brand-img.sm { max-width: 40cqw; max-height: 14cqw; }
 .mp-front-kontakt { position: absolute; left: 72.5cqw; right: 3cqw; bottom: 2.6cqw; z-index: 2; white-space: pre-line; font-size: 1.55cqw; line-height: 1.45; letter-spacing: 0.02em; }
+
+/* Tilbudsmappen som miniaturer (Oversigt) */
+.mp-thumbs { display: flex; gap: 12px; overflow-x: auto; padding: 2px 2px 8px; }
+.mp-thumb { flex: none; display: flex; flex-direction: column; gap: 6px; background: none; border: 0; padding: 0; text-align: left; font-size: 12px; color: var(--ink-2); width: 120px; }
+.mp-thumb-box { display: block; position: relative; width: 120px; height: 170px; overflow: hidden; border: 1px solid var(--line); border-radius: 2px; background: #F4F0E8; transition: transform 0.12s, box-shadow 0.12s; }
+.mp-thumb:hover .mp-thumb-box, .mp-thumb:focus-visible .mp-thumb-box { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(26, 23, 20, 0.14); }
+.mp-thumb-box > .mp-page { position: absolute; top: 0; left: 0; width: 600px; transform: scale(0.2); transform-origin: 0 0; box-shadow: none; border: 0; pointer-events: none; }
+.mp-thumb.is-skjult { opacity: 0.4; }
+.mp-thumb-lbl { line-height: 1.3; }

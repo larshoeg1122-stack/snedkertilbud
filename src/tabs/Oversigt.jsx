@@ -6,6 +6,8 @@ import { STATUSES, ST } from '../lib/defaults.js';
 import { computeProject, fmt } from '../lib/calc.js';
 import { RATE1_PCT, forloebOf, naesteSkridt, raterOf, setBetalt, setTrinDato, withStatus } from '../lib/forloeb.js';
 import { SectionHead, CardHead } from '../components/ui.jsx';
+import Mappe from '../components/Mappe.jsx';
+import { TilbudDoc } from './Tilbud.jsx';
 
 const kort = (iso) => (iso ? new Date(iso).toLocaleDateString('da-DK', { day: 'numeric', month: 'short' }) : '');
 const lang = (iso) => (iso ? new Date(iso).toLocaleDateString('da-DK', { day: 'numeric', month: 'long', year: 'numeric' }) : '—');
@@ -236,6 +238,10 @@ export default function Oversigt({ projects, mails, ws, project, updateProject, 
               <button className="btn btn-sm" onClick={() => setTab('tilbud')}>Tilbud</button>
               <button className="btn btn-sm" onClick={() => setTab('skaere')}>Skæreliste</button>
             </div>
+            <div className="stack" style={{ gap: 8 }}>
+              <span className="eyebrow">Tilbuddet · klik på en side for at åbne den</span>
+              <MappeOverblik p={valgt.p} ws={ws} openDoc={openDoc} />
+            </div>
           </div>
         </section>
       )}
@@ -287,5 +293,15 @@ export default function Oversigt({ projects, mails, ws, project, updateProject, 
 
       <Kalender events={events} valgtId={project.id} onVaelg={setCurrentId} />
     </>
+  );
+}
+
+// Tilbudsmappen som små kasser, så man hurtigt kan se, hvilket projekt det er.
+function MappeOverblik({ p, ws, openDoc }) {
+  const calc = useMemo(() => computeProject(p.lines, ws), [p.lines, ws]);
+  return (
+    <Mappe thumbs project={p} ws={ws} calc={calc} updateProject={() => {}} updateSettings={() => {}}
+      tilbud={<TilbudDoc project={p} ws={ws} calc={calc} doc="tilbud" />}
+      onOpen={(side) => openDoc(p.id, 'tilbud', side)} />
   );
 }

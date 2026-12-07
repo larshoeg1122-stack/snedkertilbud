@@ -1,6 +1,6 @@
 // Tilbudsmappen: 8 sider i A4, hvor side 7 er selve tilbuddet.
 // Billeder og tekster gemmes pr. projekt i customer.mappe; logo og forsidetekster pr. firma i indstillingerne.
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fmtF, num } from '../lib/calc.js';
 import { uploadBillede, sletBillede, useBillede } from '../lib/billeder.js';
 
@@ -35,7 +35,7 @@ export function Billede({ path, className = '', style, alt = '' }) {
 }
 
 // Et billedfelt: viser billedet, eller en tom ramme med "Indsæt billede" (vises ikke på print).
-export function Felt({ path, onSet, mappe, className = '', label = 'Indsæt billede', fit = 'cover', tone = 'light', png = false }) {
+export function Felt({ path, onSet, mappe, className = '', label = 'Indsæt billede', fit = 'cover', tone = 'light', png = false, readOnly = false }) {
   const url = useBillede(path);
   const ref = useRef(null);
   const [busy, setBusy] = useState(false);
@@ -54,12 +54,12 @@ export function Felt({ path, onSet, mappe, className = '', label = 'Indsæt bill
   return (
     <div className={`mp-felt ${url ? 'has' : 'empty'} tone-${tone} ${className}`}>
       {url && <img src={url} alt="" style={{ objectFit: fit }} />}
-      <div className="mp-felt-ctl no-print">
+      {!readOnly && <div className="mp-felt-ctl no-print">
         <input ref={ref} type="file" accept="image/*" hidden onChange={pick} />
         <button type="button" className="mp-btn" onClick={() => ref.current?.click()} disabled={busy}>{busy ? 'Uploader …' : url ? 'Skift billede' : '+ ' + label}</button>
         {url && <button type="button" className="mp-btn" onClick={() => { sletBillede(path).catch(() => {}); onSet(null); }}>Fjern</button>}
         {err && <span className="mp-err">{err}</span>}
-      </div>
+      </div>}
     </div>
   );
 }
@@ -93,7 +93,8 @@ function LogoKnap({ path, onSet }) {
   );
 }
 
-export default function Mappe({ project, ws, calc, updateProject, updateSettings, tilbud }) {
+// thumbs: vis siderne som små kasser (Oversigt); onOpen(sideId) åbner tilbuddet ved den side.
+export default function Mappe({ project, ws, calc, updateProject, updateSettings, tilbud, thumbs = false, onOpen, start }) {
   const st = ws.settings;
   const c = project.customer || {};
   const m = c.mappe || {};
@@ -109,7 +110,7 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
   const setB = (k) => (v) => setM((cm) => ({ ...cm, billeder: { ...(cm.billeder || {}), [k]: v } }));
   const setT = (k) => (e) => setM((cm) => ({ ...cm, tekst: { ...(cm.tekst || {}), [k]: e.target.value } }));
   const toggle = (id) => setM((cm) => ({ ...cm, skjul: { ...(cm.skjul || {}), [id]: !cm.skjul?.[id] } }));
-  const felt = (k, props = {}) => <Felt path={B[k]} onSet={setB(k)} mappe={mappe} {...props} />;
+  const felt = (k, props = {}) => <Felt path={B[k]} onSet={setB(k)} mappe={mappe} readOnly={thumbs} {...props} />;
   const edit = (k, label) => (
     <label className="mp-edit-f"><span>{label}</span><input value={T[k]} onChange={setT(k)} /></label>
   );
@@ -122,11 +123,20 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
   // Kontaktboksen på forsiden: egen tekst, ellers bygget af firmaoplysningerne.
   const kontakt = st.forsideKontakt ?? [st.firma, ...String(st.firmaInfo || '').split(' · '), '', ...String(st.firmaKontakt || '').split(' · ')].join('\n');
   const logo = <Billede path={st.logo} className="mp-logo" alt={navn} />;
+  // Åbnet fra Oversigt ved en bestemt side: rul hen til den.
+  const startRef = useRef(null);
+  useEffect(() => { if (start && !thumbs) setTimeout(() => go(start), 60); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const go = (id) => document.getElementById('mp-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   const side = (id, cls, body, tools) => {
     const nr = SIDER.findIndex((s) => s.id === id) + 1;
     const S = SIDER[nr - 1];
+    if (thumbs) return (
+      <button key={id} type="button" className={`mp-thumb ${skjul[id] ? 'is-skjult' : ''}`} onClick={() => onOpen?.(id)} title={'Åbn ' + S.navn}>
+        <span className="mp-thumb-box" aria-hidden="true"><span className={`mp-page ${cls}`}>{body}</span></span>
+        <span className="mp-thumb-lbl"><span className="num muted">{nr}</span> {S.navn}</span>
+      </button>
+    );
     return (
       <section key={id} id={'mp-' + id} className={`mp-wrap ${skjul[id] ? 'is-skjult' : ''}`}>
         <div className="mp-bar no-print">
@@ -150,14 +160,14 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
   };
 
   return (
-    <div className="mappe">
-      <nav className="mp-nav no-print" aria-label="Sider i tilbuddet">
+    <div className={thumbs ? 'mp-thumbs' : 'mappe'} ref={startRef}>
+      {!thumbs && <nav className="mp-nav no-print" aria-label="Sider i tilbuddet">
         {SIDER.map((s, i) => (
           <button key={s.id} type="button" className={`chip ${skjul[s.id] ? 'chip-off' : ''}`} onClick={() => go(s.id)}>
             <span className="num muted">{i + 1}</span> {s.navn}
           </button>
         ))}
-      </nav>
+      </nav>}
 
       {side('front', `mp-front ${B.front ? 'on-img' : ''}`, (
         <>

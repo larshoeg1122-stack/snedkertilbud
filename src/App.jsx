@@ -103,8 +103,8 @@ function Workspace({ session }) {
   }
   const T = TABS.find((t) => t.id === tab);
   // Åbn et bestemt dokument (fx faktura for 1. rate) for et projekt i fanen Tilbud.
-  const openDoc = (id, doc) => { setCurrentId(id); setDocReq({ doc, n: Date.now() }); setTab('tilbud'); };
-  const props = { ...store, project: current, calc, setTab, openDoc, initialDoc: docReq?.doc };
+  const openDoc = (id, doc, side) => { setCurrentId(id); setDocReq({ doc, side, n: Date.now() }); setTab('tilbud'); };
+  const props = { ...store, project: current, calc, setTab, openDoc, initialDoc: docReq?.doc, initialSide: docReq?.side };
 
   return (
     <>
