@@ -2,6 +2,7 @@
 import { KATS, MODUL_GRUPPER, GRUPPE_INFO, reolFag, uid } from '../lib/defaults.js';
 import { fmt, num } from '../lib/calc.js';
 import { SectionHead, CardHead, TextField, TrashIcon } from '../components/ui.jsx';
+import { Felt } from '../components/Mappe.jsx';
 
 const cell = (value, onChange, label, numeric) => (
   <input className={'input cell' + (numeric ? ' numeric' : '')} aria-label={label} value={value ?? ''} inputMode={numeric ? 'decimal' : undefined}
@@ -194,6 +195,24 @@ export default function Prisliste({ ws, updateWs, updateSettings }) {
             <TextField label="Levering" numeric unit="kr." value={st.levering} onChange={s('levering')} />
             <TextField label="Avance" numeric unit="%" value={st.avance} onChange={s('avance')} />
             <TextField label="Moms" numeric unit="%" value={st.moms} onChange={s('moms')} />
+          </div>
+        </div>
+      </section>
+
+      <section className="card">
+        <CardHead title="Forside i tilbuddet">Dit logo og navn på forsiden og look-siden. Forsidebilledet vælges pr. projekt under Tilbud.</CardHead>
+        <div className="card-pad">
+          <div className="grid g2">
+            <div className="field">
+              <span className="label">Logo (gerne PNG med gennemsigtig baggrund)</span>
+              <Felt path={st.logo} onSet={(v) => updateSettings({ logo: v })} mappe="firma" className="logo-felt" label="Indsæt logo" fit="contain" png />
+            </div>
+            <div className="stack" style={{ gap: 14 }}>
+              <TextField label="Navn på forsiden" placeholder={st.firma} value={st.forsideNavn} onChange={s('forsideNavn')} />
+              <TextField label="Undertitel" value={st.forsideUndertitel} onChange={s('forsideUndertitel')} />
+              <TextField label="Lille tekst, venstre" value={st.forsideTekstV} onChange={s('forsideTekstV')} />
+              <TextField label="Lille tekst, højre" value={st.forsideTekstH} onChange={s('forsideTekstH')} />
+            </div>
           </div>
         </div>
       </section>

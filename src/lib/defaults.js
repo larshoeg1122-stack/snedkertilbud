@@ -115,6 +115,7 @@ export const DEFAULT_SETTINGS = {
   catalogVersion: 6,
   firma: '[DIT FIRMANAVN] Snedkeri', firmaInfo: '[Adresse] · CVR [00000000]', firmaKontakt: '[telefon] · [e-mail]',
   bank: 'Reg. [0000] · Konto [0000000000]',
+  logo: null, forsideNavn: '', forsideUndertitel: 'Møbelsnedkeri', forsideTekstV: 'Et nærmere kig', forsideTekstH: 'Hvor struktur møder stille detalje',
   docOverskrift: 'Ærlige materialer, varig dybde',
   docTekst: 'Massivt træ får karakter med alderen og giver rummet varme og ro. Vi bygger til at holde – med omhu i hver samling og hver overflade.'
 };

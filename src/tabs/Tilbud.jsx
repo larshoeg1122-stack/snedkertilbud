@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { fmt } from '../lib/calc.js';
 import { SectionHead } from '../components/ui.jsx';
 import { RATE1_PCT, fakturaNr, raterOf } from '../lib/forloeb.js';
+import Mappe from '../components/Mappe.jsx';
 
 const DOCS = [
   { id: 'overslag', navn: 'Overslag' },
@@ -12,7 +13,7 @@ const DOCS = [
   { id: 'faktura', navn: 'Samlet faktura', titel: 'Faktura' }
 ];
 
-export default function Tilbud({ project, ws, calc, initialDoc }) {
+export default function Tilbud({ project, ws, calc, initialDoc, updateProject }) {
   const [doc, setDoc] = useState(initialDoc || 'tilbud');
   const c = project.customer || {};
   const st = ws.settings;
@@ -29,7 +30,7 @@ export default function Tilbud({ project, ws, calc, initialDoc }) {
   return (
     <>
       <div className="no-print stack-lg">
-        <SectionHead del="4" title="Tilbud & faktura" lead="Vælg dokumenttype. Brug Print for at gemme som PDF eller sende til kunden." />
+        <SectionHead del="4" title="Tilbud & faktura" lead="Vælg dokumenttype. Tilbuddet er en mappe på 8 sider, hvor du kan indsætte billeder. Brug Print for at gemme som PDF eller sende til kunden." />
         <div className="row between">
           <div className="row" role="group" aria-label="Dokumenttype">
             {DOCS.map((d) => (
@@ -46,6 +47,7 @@ export default function Tilbud({ project, ws, calc, initialDoc }) {
         )}
       </div>
 
+      {(() => { const article = (
       <article className="paper doc">
         <div className="doc-top">
         <span className="doc-stripe" aria-hidden="true" />
@@ -136,6 +138,8 @@ export default function Tilbud({ project, ws, calc, initialDoc }) {
           <p>{st.docTekst}</p>
         </div>
       </article>
+      );
+      return doc === 'tilbud' ? <Mappe project={project} ws={ws} calc={calc} updateProject={updateProject} tilbud={article} /> : article; })()}
     </>
   );
 }

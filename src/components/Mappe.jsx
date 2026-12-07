@@ -1,0 +1,240 @@
+// Tilbudsmappen: 8 sider i A4, hvor side 7 er selve tilbuddet.
+// Billeder og tekster gemmes pr. projekt i customer.mappe; logo og forsidetekster pr. firma i indstillingerne.
+import { useRef, useState } from 'react';
+import { fmtF, num } from '../lib/calc.js';
+import { uploadBillede, sletBillede, useBillede } from '../lib/billeder.js';
+
+export const SIDER = [
+  { id: 'front', navn: 'Front page' },
+  { id: 'info', navn: 'Info fra kunde' },
+  { id: 'look', navn: 'Look' },
+  { id: 'ops', navn: 'Opsætning af projekt' },
+  { id: 'tegning', navn: 'Arbejdstegning' },
+  { id: 'detaljer', navn: 'Detaljer' },
+  { id: 'tilbud', navn: 'Tilbud og faktura' },
+  { id: 'salg', navn: 'Salgsside' }
+];
+
+const TEKST = {
+  infoTitel: 'Jeres ønsker, *vores udgangspunkt.*',
+  lookTitel: 'Rum · der · taler',
+  lookBund: 'Lys · form · ro',
+  tegningTitel: 'Arbejdstegning',
+  detaljerTekst: 'Hvor struktur møder stille detalje',
+  salgTitel: 'Roen findes i *detaljerne.*',
+  salgTekst: 'Det gode resultat ligger i den omhyggelige bearbejdning, ærlige materialer og rum, der er lette at leve i.'
+};
+
+// "*kursiv*" i en tekst vises i kursiv.
+const Rich = ({ t }) => String(t || '').split('*').map((s, i) => (i % 2 ? <em key={i}>{s}</em> : <span key={i}>{s}</span>));
+const Spaced = ({ t, className }) => <span className={className}>{String(t || '').toUpperCase()}</span>;
+
+export function Billede({ path, className = '', style, alt = '' }) {
+  const url = useBillede(path);
+  return url ? <img className={className} style={style} src={url} alt={alt} /> : null;
+}
+
+// Et billedfelt: viser billedet, eller en tom ramme med "Indsæt billede" (vises ikke på print).
+export function Felt({ path, onSet, mappe, className = '', label = 'Indsæt billede', fit = 'cover', tone = 'light', png = false }) {
+  const url = useBillede(path);
+  const ref = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const pick = async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    setBusy(true); setErr('');
+    try {
+      const p = await uploadBillede(f, mappe, png ? { keepPng: true, max: 1200 } : undefined);
+      if (path) sletBillede(path).catch(() => {});
+      onSet(p);
+    } catch (x) { setErr(x.message || String(x)); } finally { setBusy(false); }
+  };
+  return (
+    <div className={`mp-felt ${url ? 'has' : 'empty'} tone-${tone} ${className}`}>
+      {url && <img src={url} alt="" style={{ objectFit: fit }} />}
+      <div className="mp-felt-ctl no-print">
+        <input ref={ref} type="file" accept="image/*" hidden onChange={pick} />
+        <button type="button" className="mp-btn" onClick={() => ref.current?.click()} disabled={busy}>{busy ? 'Uploader …' : url ? 'Skift billede' : '+ ' + label}</button>
+        {url && <button type="button" className="mp-btn" onClick={() => { sletBillede(path).catch(() => {}); onSet(null); }}>Fjern</button>}
+        {err && <span className="mp-err">{err}</span>}
+      </div>
+    </div>
+  );
+}
+
+export default function Mappe({ project, ws, calc, updateProject, tilbud }) {
+  const st = ws.settings;
+  const c = project.customer || {};
+  const m = c.mappe || {};
+  const B = m.billeder || {};
+  const T = { ...TEKST, ...(m.tekst || {}) };
+  const skjul = m.skjul || {};
+  const mappe = 'projekter/' + project.id;
+
+  const setM = (fn) => updateProject(project.id, (p) => {
+    const cm = p.customer?.mappe || {};
+    return { ...p, customer: { ...p.customer, mappe: fn(cm) } };
+  });
+  const setB = (k) => (v) => setM((cm) => ({ ...cm, billeder: { ...(cm.billeder || {}), [k]: v } }));
+  const setT = (k) => (e) => setM((cm) => ({ ...cm, tekst: { ...(cm.tekst || {}), [k]: e.target.value } }));
+  const toggle = (id) => setM((cm) => ({ ...cm, skjul: { ...(cm.skjul || {}), [id]: !cm.skjul?.[id] } }));
+  const felt = (k, props = {}) => <Felt path={B[k]} onSet={setB(k)} mappe={mappe} {...props} />;
+  const edit = (k, label) => (
+    <label className="mp-edit-f"><span>{label}</span><input value={T[k]} onChange={setT(k)} /></label>
+  );
+
+  const navn = st.forsideNavn || st.firma;
+  const under = st.forsideUndertitel ?? '';
+  const logo = <Billede path={st.logo} className="mp-logo" alt={navn} />;
+  const go = (id) => document.getElementById('mp-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  const side = (id, cls, body, tools) => {
+    const nr = SIDER.findIndex((s) => s.id === id) + 1;
+    const S = SIDER[nr - 1];
+    return (
+      <section key={id} id={'mp-' + id} className={`mp-wrap ${skjul[id] ? 'is-skjult' : ''}`}>
+        <div className="mp-bar no-print">
+          <span className="mp-nr">{String(nr).padStart(2, '0')}</span>
+          <span className="strong">{S.navn}</span>
+          <label className="mp-med"><input type="checkbox" checked={!skjul[id]} onChange={() => toggle(id)} /> Med i tilbuddet</label>
+        </div>
+        <div className={`mp-page ${cls}`}>{body}</div>
+        {tools && <div className="mp-edit no-print">{tools}</div>}
+      </section>
+    );
+  };
+
+  const rows = calc.rows || [];
+  const maal = (l) => {
+    const it = l.it || {};
+    if (l.isFront) return `${fmtF(num(l.h))} × ${fmtF(num(l.b))}`;
+    if (l.isReol) return num(l.b) ? `${fmtF(num(l.b))} mm` : '—';
+    if (it.kat === 'modul') return [it.b, it.h, it.d].filter((x) => num(x)).map((x) => fmtF(num(x))).join(' × ') || '—';
+    return '—';
+  };
+
+  return (
+    <div className="mappe">
+      <nav className="mp-nav no-print" aria-label="Sider i tilbuddet">
+        {SIDER.map((s, i) => (
+          <button key={s.id} type="button" className={`chip ${skjul[s.id] ? 'chip-off' : ''}`} onClick={() => go(s.id)}>
+            <span className="num muted">{i + 1}</span> {s.navn}
+          </button>
+        ))}
+      </nav>
+
+      {side('front', `mp-front ${B.front ? 'on-img' : ''}`, (
+        <>
+          {felt('front', { className: 'mp-fill', label: 'Indsæt forsidebillede', tone: 'dark' })}
+          <div className="mp-front-top">
+            <Spaced t={st.forsideTekstV} className="mp-micro" />
+            <Spaced t={st.forsideTekstH} className="mp-micro mp-micro-r" />
+          </div>
+          <div className="mp-front-brand">
+            {logo}
+            <span className="mp-brand-navn">{String(navn || '').toUpperCase()}</span>
+            {under && <span className="mp-brand-under">{under.toUpperCase()}</span>}
+          </div>
+        </>
+      ))}
+
+      {side('info', 'mp-info', (
+        <>
+          <div className="mp-row-top">
+            <span className="mp-micro">Info fra kunde</span>
+          </div>
+          {felt('info', { className: 'mp-info-img' })}
+          <div className="mp-info-body">
+            <h3 className="mp-serif mp-h"><Rich t={T.infoTitel} /></h3>
+            <p className="mp-p">{T.infoTekst ?? c.beskrivelse ?? ''}</p>
+            <dl className="mp-kunde">
+              <div><dt>Kunde</dt><dd>{c.navn || '—'}</dd></div>
+              {c.adresse && <div><dt>Adresse</dt><dd>{c.adresse}</dd></div>}
+              {(c.email || c.tlf) && <div><dt>Kontakt</dt><dd>{[c.email, c.tlf].filter(Boolean).join(' · ')}</dd></div>}
+              <div><dt>Projekt</dt><dd>{c.projekt || '—'}</dd></div>
+            </dl>
+          </div>
+          <div className="mp-row-bot"><span className="mp-mono">{logo}</span><span className="mp-micro">{st.firma}</span></div>
+        </>
+      ), (
+        <>
+          {edit('infoTitel', 'Overskrift (*kursiv*)')}
+          <label className="mp-edit-f wide"><span>Tekst (henter kundens beskrivelse, til du retter den)</span>
+            <textarea rows={3} value={T.infoTekst ?? c.beskrivelse ?? ''} onChange={setT('infoTekst')} />
+          </label>
+        </>
+      ))}
+
+      {side('look', 'mp-look', (
+        <>
+          <div className="mp-row-top mp-3">{String(T.lookTitel).split('·').map((w, i) => <span key={i} className="mp-micro">{w.trim()}</span>)}</div>
+          {felt('look-0', { className: 'mp-look-img', tone: 'dark', fit: 'contain' })}
+          <div className="mp-look-brand">{logo}<span className="mp-brand-navn sm">{String(navn || '').toUpperCase()}</span>{under && <span className="mp-brand-under sm">{under.toUpperCase()}</span>}</div>
+          {felt('look-1', { className: 'mp-look-img', tone: 'dark', fit: 'contain' })}
+          <div className="mp-row-bot mp-3">{String(T.lookBund).split('·').map((w, i) => <span key={i} className="mp-micro">{w.trim()}</span>)}</div>
+        </>
+      ), (
+        <>{edit('lookTitel', 'Ord øverst (adskil med ·)')}{edit('lookBund', 'Ord nederst (adskil med ·)')}</>
+      ))}
+
+      {side('ops', 'mp-ops', (
+        <>
+          <div className="mp-ops-imgs">
+            {felt('ops-0', { fit: 'contain', label: 'Tegning' })}
+            {felt('ops-1', { fit: 'contain', label: 'Tegning' })}
+            {felt('ops-2', { fit: 'contain', label: 'Tegning' })}
+          </div>
+          <div className="mp-ops-tbl">
+            <div className="mp-ops-head"><span className="mp-h3">Opsætning</span><span className="mp-micro">{c.projekt}</span></div>
+            <table>
+              <thead><tr><th>Pos.</th><th>Beskrivelse</th><th>Materiale</th><th>Mål (mm)</th><th className="right">Antal</th></tr></thead>
+              <tbody>
+                {rows.map((l) => (
+                  <tr key={l.id}><td className="num">{l.pos}</td><td>{l.docNavn}</td><td>{l.mat}</td><td className="num">{maal(l)}</td><td className="num right">{fmtF(l.antal)} {l.enhed}</td></tr>
+                ))}
+                {!rows.length && <tr><td colSpan={5} className="muted">Ingen linjer i projektet endnu – de hentes fra fanen Projekt.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </>
+      ))}
+
+      {side('tegning', 'mp-tegning', (
+        <>
+          <div className="mp-row-top"><span className="mp-micro">{T.tegningTitel}</span><span className="mp-micro">{c.projekt}</span></div>
+          {felt('tegning-0', { className: 'mp-tegning-img', fit: 'contain', label: 'Indsæt arbejdstegning' })}
+          <div className="mp-row-bot"><span className="mp-micro">{c.navn}</span><span className="mp-micro">{st.firma}</span></div>
+        </>
+      ), edit('tegningTitel', 'Overskrift'))}
+
+      {side('detaljer', 'mp-detaljer', (
+        <>
+          <div className="mp-row-top"><span className="mp-micro">Detaljer</span></div>
+          <div className="mp-det-imgs">
+            {felt('detalj-0', { label: 'Detaljebillede' })}
+            {felt('detalj-1', { label: 'Detaljebillede' })}
+          </div>
+          <p className="mp-det-tekst"><Rich t={T.detaljerTekst} /></p>
+        </>
+      ), edit('detaljerTekst', 'Tekst'))}
+
+      {side('tilbud', 'mp-tilbud', tilbud)}
+
+      {side('salg', 'mp-salg', (
+        <>
+          <h3 className="mp-serif mp-h mp-salg-h"><Rich t={T.salgTitel} /></h3>
+          <div className="mp-salg-grid">
+            {felt('salg-0', { className: 'a', label: 'Billede' })}
+            {felt('salg-1', { className: 'b', label: 'Billede', fit: 'contain' })}
+            {felt('salg-2', { className: 'c', label: 'Billede' })}
+            <div className="d"><p className="mp-p">{T.salgTekst}</p><span className="mp-micro">— {st.firma}</span></div>
+          </div>
+        </>
+      ), (
+        <>{edit('salgTitel', 'Overskrift (*kursiv*)')}<label className="mp-edit-f wide"><span>Tekst</span><textarea rows={2} value={T.salgTekst} onChange={setT('salgTekst')} /></label></>
+      ))}
+    </div>
+  );
+}
