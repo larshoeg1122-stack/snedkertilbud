@@ -208,6 +208,10 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
           {felt('info', { className: 'mp-info-img', fit: 'contain', png: true, label: 'Indsæt billede (PNG, gennemsigtigt)' })}
           <div className="mp-info-body">
             <h3 className="mp-serif mp-h"><Rich t={T.infoTitel} /></h3>
+            <div className={`mp-oensker ${String(T.infoOensker || '').trim() ? '' : 'tom'}`}>
+              <span className="mp-micro">Kundens ønsker</span>
+              <p>{String(T.infoOensker || '').trim() ? T.infoOensker : 'Skriv kundens ønsker i feltet under siden'}</p>
+            </div>
             <p className="mp-p">{T.infoTekst ?? c.beskrivelse ?? ''}</p>
             <dl className="mp-kunde">
               <div><dt>Kunde</dt><dd>{c.navn || '—'}</dd></div>
@@ -221,6 +225,9 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
       ), (
         <>
           {edit('infoTitel', 'Overskrift (*kursiv*)')}
+          <label className="mp-edit-f wide"><span>Kundens ønsker (vises i boksen under overskriften – én linje pr. ønske)</span>
+            <textarea rows={4} value={T.infoOensker ?? ''} placeholder={'Fx\n– Lyst egetræ med synlige årer\n– Grebsfri låger\n– Plads til opvaskemaskine'} onChange={setT('infoOensker')} />
+          </label>
           <label className="mp-edit-f wide"><span>Tekst (henter kundens beskrivelse, til du retter den)</span>
             <textarea rows={3} value={T.infoTekst ?? c.beskrivelse ?? ''} onChange={setT('infoTekst')} />
           </label>

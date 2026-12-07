@@ -348,10 +348,18 @@ a { color: var(--ink); }
 
 /* 2 info fra kunde */
 .mp-info-img { align-self: flex-end; width: 40cqw; height: 50cqw; flex: none; margin-top: -4cqw; }
-/* Indsat billede ligger gennemsigtigt oven på hele siden, ligesom logoet på forsiden. */
-.mp-info-img.has { position: absolute; inset: 0; align-self: stretch; width: auto; height: auto; margin: 0; z-index: 2; background: none; }
-.mp-info-img.has img { inset: 7cqw; width: calc(100% - 14cqw); height: calc(100% - 14cqw); }
+/* Indsat billede ligger gennemsigtigt oven på siden (som logoet på forsiden), mindre og i højre side. */
+.mp-info-img.has { position: absolute; top: 12cqw; right: 7cqw; align-self: auto; width: 40cqw; height: 50cqw; margin: 0; z-index: 2; background: none; }
+.mp-info-img.has img { object-position: right top; }
+/* Teksten starter under billedet, samme sted som når billedfeltet er tomt. */
+.mp-info-img.has + .mp-info-body { margin-top: 46cqw; }
 .mp-info-body { margin-top: auto; display: flex; flex-direction: column; gap: 3cqw; }
+.mp-oensker { border: 1px solid rgba(26, 23, 20, 0.22); padding: 2.4cqw 2.8cqw; display: flex; flex-direction: column; gap: 1cqw; max-width: 100%; }
+.mp-oensker .mp-micro { color: var(--muted); }
+.mp-oensker p { margin: 0; font-size: 1.7cqw; line-height: 1.6; white-space: pre-line; }
+.mp-oensker.tom { border-style: dashed; }
+.mp-oensker.tom p { color: var(--muted); font-style: italic; }
+@media print { .mp-oensker.tom { display: none; } }
 .mp-kunde { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1.6cqw 4cqw; font-size: 1.6cqw; }
 .mp-kunde dt { font-size: 1.2cqw; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 .mp-kunde dd { margin: 0.4cqw 0 0; }
