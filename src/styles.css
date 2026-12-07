@@ -348,6 +348,9 @@ a { color: var(--ink); }
 
 /* 2 info fra kunde */
 .mp-info-img { align-self: flex-end; width: 40cqw; height: 50cqw; flex: none; margin-top: -4cqw; }
+/* Indsat billede ligger gennemsigtigt oven på hele siden, ligesom logoet på forsiden. */
+.mp-info-img.has { position: absolute; inset: 0; align-self: stretch; width: auto; height: auto; margin: 0; z-index: 2; background: none; }
+.mp-info-img.has img { inset: 7cqw; width: calc(100% - 14cqw); height: calc(100% - 14cqw); }
 .mp-info-body { margin-top: auto; display: flex; flex-direction: column; gap: 3cqw; }
 .mp-kunde { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1.6cqw 4cqw; font-size: 1.6cqw; }
 .mp-kunde dt { font-size: 1.2cqw; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }

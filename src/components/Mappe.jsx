@@ -205,7 +205,7 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
           <div className="mp-row-top">
             <span className="mp-micro">Info fra kunde</span>
           </div>
-          {felt('info', { className: 'mp-info-img' })}
+          {felt('info', { className: 'mp-info-img', fit: 'contain', png: true, label: 'Indsæt billede (PNG, gennemsigtigt)' })}
           <div className="mp-info-body">
             <h3 className="mp-serif mp-h"><Rich t={T.infoTitel} /></h3>
             <p className="mp-p">{T.infoTekst ?? c.beskrivelse ?? ''}</p>
