@@ -46,7 +46,7 @@ export function Felt({ path, onSet, mappe, className = '', label = 'Indsæt bill
     if (!f) return;
     setBusy(true); setErr('');
     try {
-      const p = await uploadBillede(f, mappe, png ? { keepPng: true, max: 1200 } : undefined);
+      const p = await uploadBillede(f, mappe, png ? { keepPng: true, max: 1800 } : undefined);
       if (path) sletBillede(path).catch(() => {});
       onSet(p);
     } catch (x) { setErr(x.message || String(x)); } finally { setBusy(false); }
@@ -237,9 +237,9 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
       {side('look', 'mp-look', (
         <>
           <div className="mp-row-top mp-3">{String(T.lookTitel).split('·').map((w, i) => <span key={i} className="mp-micro">{w.trim()}</span>)}</div>
-          {felt('look-0', { className: 'mp-look-img', tone: 'dark', fit: 'contain' })}
+          {felt('look-0', { className: 'mp-look-img', tone: 'dark', fit: 'contain', png: true, label: 'Indsæt billede (PNG, gennemsigtigt)' })}
           <div className="mp-look-brand">{st.logo ? <Billede path={st.logo} className="mp-brand-img sm" alt={navn} /> : <><span className="mp-brand-navn sm">{String(navn || '').toUpperCase()}</span>{under && <span className="mp-brand-under sm">{under.toUpperCase()}</span>}</>}</div>
-          {felt('look-1', { className: 'mp-look-img', tone: 'dark', fit: 'contain' })}
+          {felt('look-1', { className: 'mp-look-img', tone: 'dark', fit: 'contain', png: true, label: 'Indsæt billede (PNG, gennemsigtigt)' })}
           <div className="mp-row-bot mp-3">{String(T.lookBund).split('·').map((w, i) => <span key={i} className="mp-micro">{w.trim()}</span>)}</div>
         </>
       ), (
