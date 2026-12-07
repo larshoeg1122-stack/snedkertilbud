@@ -119,6 +119,8 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
     <label className="mp-edit-f"><span>{label}</span><input value={st[k] ?? ''} placeholder={ph} onChange={(e) => updateSettings({ [k]: e.target.value })} /></label>
   );
   const under = st.forsideUndertitel ?? '';
+  // Kontaktboksen på forsiden: egen tekst, ellers bygget af firmaoplysningerne.
+  const kontakt = st.forsideKontakt ?? [st.firma, ...String(st.firmaInfo || '').split(' · '), '', ...String(st.firmaKontakt || '').split(' · ')].join('\n');
   const logo = <Billede path={st.logo} className="mp-logo" alt={navn} />;
   const go = (id) => document.getElementById('mp-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
@@ -172,6 +174,7 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
               </>
             )}
           </div>
+          {kontakt.trim() && <div className="mp-front-kontakt">{kontakt}</div>}
         </>
       ), (
         <>
@@ -180,6 +183,9 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
           {!st.logo && sEdit('forsideUndertitel', 'Undertitel')}
           {sEdit('forsideTekstV', 'Lille tekst, venstre')}
           {sEdit('forsideTekstH', 'Lille tekst, højre')}
+          <label className="mp-edit-f wide"><span>Kontaktoplysninger nederst til højre (tom = skjult)</span>
+            <textarea rows={6} value={kontakt} onChange={(e) => updateSettings({ forsideKontakt: e.target.value })} />
+          </label>
           <p className="muted xs" style={{ margin: 0, gridColumn: '1 / -1' }}>Logo og tekster gælder for alle dine tilbud. Forsidebilledet hører til dette projekt.</p>
         </>
       ))}
