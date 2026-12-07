@@ -71,7 +71,6 @@ export function TilbudDoc({ project, ws, calc, doc = 'tilbud' }) {
   return (
     <article className="paper doc">
       <div className="doc-top">
-      <span className="doc-stripe" aria-hidden="true" />
       <div className="row between" style={{ alignItems: 'flex-start' }}>
         <div className="stack" style={{ gap: 4 }}>
           <span className="doc-firma">{st.firma}</span>
