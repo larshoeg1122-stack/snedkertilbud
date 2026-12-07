@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { isConfigured, supabase } from './lib/supabase.js';
-import { useStore, hentFirmaer, opretFirma } from './lib/useStore.js';
+import { useStore, hentFirmaer, opretFirma, sletFirma } from './lib/useStore.js';
 import { Billede } from './components/Mappe.jsx';
+import { TrashIcon } from './components/ui.jsx';
 import { computeProject } from './lib/calc.js';
 import Aside from './components/Aside.jsx';
 import Kunde from './tabs/Kunde.jsx';
@@ -53,11 +54,15 @@ function Firmavalg({ onVaelg }) {
   const [fejl, setFejl] = useState('');
   const [navn, setNavn] = useState('');
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    hentFirmaer().then(setFirmaer).catch((e) => setFejl(e.code === '42703' || /workspace_id/.test(e.message || '')
+  const [slet, setSlet] = useState(null); // { id, navn, tekst }
+  const hent = () => hentFirmaer().then(setFirmaer).catch((e) => setFejl(e.code === '42703' || /workspace_id/.test(e.message || '')
       ? 'Databasen skal opdateres, før du kan have flere snedkerier. Kør filen supabase/migrations/20261208000000_flere_snedkerier.sql i Supabase → SQL Editor, og genindlæs siden.'
       : e.message || String(e)));
-  }, []);
+  useEffect(() => { hent(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const bekraeftSlet = async () => {
+    setBusy(true); setFejl('');
+    try { await sletFirma(slet.id); setSlet(null); await hent(); } catch (x) { setFejl(x.message || String(x)); } finally { setBusy(false); }
+  };
   const opret = async (e) => {
     e.preventDefault();
     if (!navn.trim()) return;
@@ -77,11 +82,28 @@ function Firmavalg({ onVaelg }) {
         {firmaer && (
           <div className="stack" style={{ gap: 10 }}>
             {firmaer.map((f) => (
-              <button key={f.id} className="firma-kort" onClick={() => onVaelg(f.id)}>
-                <span className="firma-logo">{f.logo ? <Billede path={f.logo} alt="" /> : <span>{f.navn.slice(0, 1).toUpperCase()}</span>}</span>
-                <span className="stack" style={{ gap: 2 }}><span className="strong">{f.navn}</span><span className="muted small">{f.antal} {f.antal === 1 ? 'projekt' : 'projekter'}</span></span>
-                <span aria-hidden="true" className="muted">→</span>
-              </button>
+              <div key={f.id} className="stack" style={{ gap: 0 }}>
+                <div className="firma-row">
+                  <button className="firma-kort" onClick={() => onVaelg(f.id)}>
+                    <span className="firma-logo">{f.logo ? <Billede path={f.logo} alt="" /> : <span>{f.navn.slice(0, 1).toUpperCase()}</span>}</span>
+                    <span className="stack" style={{ gap: 2 }}><span className="strong">{f.navn}</span><span className="muted small">{f.antal} {f.antal === 1 ? 'projekt' : 'projekter'}</span></span>
+                    <span aria-hidden="true" className="muted">→</span>
+                  </button>
+                  <button type="button" className="btn-icon" title={'Slet ' + f.navn} aria-label={'Slet ' + f.navn}
+                    onClick={() => setSlet(slet?.id === f.id ? null : { id: f.id, navn: f.navn, tekst: '' })}><TrashIcon /></button>
+                </div>
+                {slet?.id === f.id && (
+                  <div className="firma-slet">
+                    <strong>Slet {f.navn} for altid?</strong>
+                    <span className="small">Alle {f.antal} {f.antal === 1 ? 'projekt' : 'projekter'}, prislisten, logo og billeder slettes og kan ikke hentes tilbage. Skriv navnet for at bekræfte.</span>
+                    <input className="input" value={slet.tekst} placeholder={f.navn} onChange={(e) => setSlet({ ...slet, tekst: e.target.value })} />
+                    <div className="row">
+                      <button type="button" className="btn btn-danger" disabled={busy || slet.tekst.trim() !== f.navn.trim()} onClick={bekraeftSlet}>{busy ? 'Sletter …' : 'Slet snedkeri'}</button>
+                      <button type="button" className="btn btn-ghost" onClick={() => setSlet(null)}>Fortryd</button>
+                    </div>
+                  </div>
+                )}
+              </div>
             ))}
             {!firmaer.length && <p className="muted" style={{ margin: 0 }}>Du har ikke noget snedkeri endnu. Opret det første herunder.</p>}
           </div>

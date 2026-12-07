@@ -17,6 +17,17 @@ export async function hentFirmaer() {
   return (data || []).map((w) => ({ id: w.id, navn: w.settings?.firma || 'Uden navn', antal: antal[w.id] || 0, logo: w.settings?.logo || null }));
 }
 
+// Slet et snedkeri for altid: projekter og mails slettes med (cascade), billeder ryddes op bagefter.
+export async function sletFirma(id) {
+  const { data: w } = await supabase.from('workspaces').select('settings').eq('id', id).maybeSingle();
+  const { data: ps } = await supabase.from('projects').select('customer').eq('workspace_id', id);
+  const stier = [w?.settings?.logo, ...(ps || []).flatMap((p) => Object.values(p.customer?.mappe?.billeder || {}))]
+    .filter((x) => x && !/^(data:|https?:|blob:)/.test(x));
+  const { error } = await supabase.from('workspaces').delete().eq('id', id);
+  if (error) throw error;
+  if (stier.length) await supabase.storage.from('billeder').remove(stier).catch(() => {});
+}
+
 // Nyt snedkeri: samme opbygning af prislisten, men alle priser står på 0 og skal sættes ind igen.
 export async function opretFirma(navn) {
   const nul = (arr, k, v) => arr.map((x) => (x[k] !== undefined ? { ...x, [k]: v } : x));
