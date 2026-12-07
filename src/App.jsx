@@ -182,6 +182,7 @@ function Workspace({ session, wsId, onSkift }) {
       <header className="header">
         <div className="header-inner">
           <div className="brand">
+            <button type="button" className="brand-back" onClick={onSkift} title="Tilbage til valg af snedkeri">‹ Snedkerier</button>
             <span className="brand-name">{ws.settings.firma || 'Snedkertilbud'}</span>
             <span className="pill">{saving ? 'Gemmer …' : 'Gemt'}</span>
           </div>
@@ -193,7 +194,6 @@ function Workspace({ session, wsId, onSkift }) {
               ))}
             </select>
             <button className="btn btn-sm" onClick={() => { createProject(); goTab('kunde'); }}>+ Nyt projekt</button>
-            <button className="btn btn-sm" onClick={onSkift}>Skift snedkeri</button>
             <button className="btn btn-sm btn-ghost" onClick={() => { sessionStorage.removeItem(VALGT); supabase.auth.signOut(); }}>Log ud</button>
           </div>
         </div>
