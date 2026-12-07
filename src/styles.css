@@ -403,3 +403,6 @@ a { color: var(--ink); }
   .mp-tilbud .paper.doc { min-height: 297mm; }
 }
 .logo-felt { height: 160px; background: #3A3A3C !important; border-radius: 2px; }
+.mp-front-brand.is-img { top: 0; bottom: 0; justify-content: center; }
+.mp-brand-img { display: block; max-width: 72cqw; max-height: 46cqw; object-fit: contain; }
+.mp-brand-img.sm { max-width: 40cqw; max-height: 14cqw; }

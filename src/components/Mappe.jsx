@@ -64,7 +64,36 @@ export function Felt({ path, onSet, mappe, className = '', label = 'Indsæt bill
   );
 }
 
-export default function Mappe({ project, ws, calc, updateProject, tilbud }) {
+// Knap til at indsætte firmaets logo/navn som billede (PNG med gennemsigtig baggrund bevares).
+function LogoKnap({ path, onSet }) {
+  const ref = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const pick = async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    setBusy(true); setErr('');
+    try {
+      const p = await uploadBillede(f, 'firma', { keepPng: true, max: 1600 });
+      if (path) sletBillede(path).catch(() => {});
+      onSet(p);
+    } catch (x) { setErr(x.message || String(x)); } finally { setBusy(false); }
+  };
+  return (
+    <div className="mp-edit-f wide">
+      <span>Logo / firmanavn som billede (PNG med gennemsigtig baggrund) – ligger over forsidebilledet og erstatter teksten</span>
+      <div className="row">
+        <input ref={ref} type="file" accept="image/png,image/webp,image/jpeg" hidden onChange={pick} />
+        <button type="button" className="btn" onClick={() => ref.current?.click()} disabled={busy}>{busy ? 'Uploader …' : path ? 'Skift logobillede' : '+ Indsæt logobillede'}</button>
+        {path && <button type="button" className="btn" onClick={() => { sletBillede(path).catch(() => {}); onSet(null); }}>Fjern – brug tekst</button>}
+        {err && <span className="mp-err">{err}</span>}
+      </div>
+    </div>
+  );
+}
+
+export default function Mappe({ project, ws, calc, updateProject, updateSettings, tilbud }) {
   const st = ws.settings;
   const c = project.customer || {};
   const m = c.mappe || {};
@@ -86,6 +115,9 @@ export default function Mappe({ project, ws, calc, updateProject, tilbud }) {
   );
 
   const navn = st.forsideNavn || st.firma;
+  const sEdit = (k, label, ph) => (
+    <label className="mp-edit-f"><span>{label}</span><input value={st[k] ?? ''} placeholder={ph} onChange={(e) => updateSettings({ [k]: e.target.value })} /></label>
+  );
   const under = st.forsideUndertitel ?? '';
   const logo = <Billede path={st.logo} className="mp-logo" alt={navn} />;
   const go = (id) => document.getElementById('mp-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -132,11 +164,23 @@ export default function Mappe({ project, ws, calc, updateProject, tilbud }) {
             <Spaced t={st.forsideTekstV} className="mp-micro" />
             <Spaced t={st.forsideTekstH} className="mp-micro mp-micro-r" />
           </div>
-          <div className="mp-front-brand">
-            {logo}
-            <span className="mp-brand-navn">{String(navn || '').toUpperCase()}</span>
-            {under && <span className="mp-brand-under">{under.toUpperCase()}</span>}
+          <div className={`mp-front-brand ${st.logo ? 'is-img' : ''}`}>
+            {st.logo ? <Billede path={st.logo} className="mp-brand-img" alt={navn} /> : (
+              <>
+                <span className="mp-brand-navn">{String(navn || '').toUpperCase()}</span>
+                {under && <span className="mp-brand-under">{under.toUpperCase()}</span>}
+              </>
+            )}
           </div>
+        </>
+      ), (
+        <>
+          <LogoKnap path={st.logo} onSet={(v) => updateSettings({ logo: v })} />
+          {!st.logo && sEdit('forsideNavn', 'Navn (når der ikke er logobillede)', st.firma)}
+          {!st.logo && sEdit('forsideUndertitel', 'Undertitel')}
+          {sEdit('forsideTekstV', 'Lille tekst, venstre')}
+          {sEdit('forsideTekstH', 'Lille tekst, højre')}
+          <p className="muted xs" style={{ margin: 0, gridColumn: '1 / -1' }}>Logo og tekster gælder for alle dine tilbud. Forsidebilledet hører til dette projekt.</p>
         </>
       ))}
 
@@ -171,7 +215,7 @@ export default function Mappe({ project, ws, calc, updateProject, tilbud }) {
         <>
           <div className="mp-row-top mp-3">{String(T.lookTitel).split('·').map((w, i) => <span key={i} className="mp-micro">{w.trim()}</span>)}</div>
           {felt('look-0', { className: 'mp-look-img', tone: 'dark', fit: 'contain' })}
-          <div className="mp-look-brand">{logo}<span className="mp-brand-navn sm">{String(navn || '').toUpperCase()}</span>{under && <span className="mp-brand-under sm">{under.toUpperCase()}</span>}</div>
+          <div className="mp-look-brand">{st.logo ? <Billede path={st.logo} className="mp-brand-img sm" alt={navn} /> : <><span className="mp-brand-navn sm">{String(navn || '').toUpperCase()}</span>{under && <span className="mp-brand-under sm">{under.toUpperCase()}</span>}</>}</div>
           {felt('look-1', { className: 'mp-look-img', tone: 'dark', fit: 'contain' })}
           <div className="mp-row-bot mp-3">{String(T.lookBund).split('·').map((w, i) => <span key={i} className="mp-micro">{w.trim()}</span>)}</div>
         </>

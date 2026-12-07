@@ -13,7 +13,7 @@ const DOCS = [
   { id: 'faktura', navn: 'Samlet faktura', titel: 'Faktura' }
 ];
 
-export default function Tilbud({ project, ws, calc, initialDoc, updateProject }) {
+export default function Tilbud({ project, ws, calc, initialDoc, updateProject, updateSettings }) {
   const [doc, setDoc] = useState(initialDoc || 'tilbud');
   const c = project.customer || {};
   const st = ws.settings;
@@ -139,7 +139,7 @@ export default function Tilbud({ project, ws, calc, initialDoc, updateProject })
         </div>
       </article>
       );
-      return doc === 'tilbud' ? <Mappe project={project} ws={ws} calc={calc} updateProject={updateProject} tilbud={article} /> : article; })()}
+      return doc === 'tilbud' ? <Mappe project={project} ws={ws} calc={calc} updateProject={updateProject} updateSettings={updateSettings} tilbud={article} /> : article; })()}
     </>
   );
 }
