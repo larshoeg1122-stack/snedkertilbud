@@ -169,6 +169,11 @@ a { color: var(--ink); }
 .paper { background: var(--paper); border: 1px solid var(--line); border-radius: 2px; box-shadow: 0 12px 32px rgba(26, 23, 20, 0.06); padding: 56px 64px; display: flex; flex-direction: column; gap: 32px; max-width: 860px; width: 100%; align-self: center; }
 .doc-lines > div { display: grid; grid-template-columns: minmax(0, 1fr) 90px 120px 120px; gap: 12px; padding: 8px 0; border-bottom: 1px solid #E8E2D8; font-size: 14px; }
 .doc-lines.with-pos > div { grid-template-columns: 40px minmax(0, 1fr) 90px 120px 120px; }
+/* Rum-overskrift i tilbuddet: "Rum 1 · Soveværelse" med rummets sum. */
+.doc-lines > div.doc-rum { display: flex; justify-content: space-between; gap: 12px; padding: 18px 0 6px; border-bottom: 1px solid var(--ink); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+/* Rum-overskrift i projektets linjer */
+.tbl tr.rum-row td { background: rgba(26, 23, 20, 0.04); padding-top: 10px; padding-bottom: 10px; }
+@media (max-width: 640px) { .tbl.stack-sm tr.rum-row { padding: 0; } .tbl.stack-sm tr.rum-row td { display: block; text-align: left; padding: 10px 16px !important; } }
 .pos-tag { display: inline-block; min-width: 22px; padding: 0 5px; border-radius: 2px; background: var(--ink); color: #fff; font-size: 10px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
 .totals { width: 100%; max-width: 400px; margin-left: auto; font-size: 14px; }
 .totals > div { display: flex; justify-content: space-between; padding: 6px 0; }
@@ -374,6 +379,7 @@ a { color: var(--ink); }
 /* 4 opsætning */
 .mp-ops { aspect-ratio: auto; min-height: 141.4cqw; padding: 5cqw; gap: 3cqw; }
 .mp-ops-imgs { display: grid; grid-template-columns: 1.3fr 1fr 0.45fr; gap: 1.5cqw; height: 46cqw; flex: none; background: #fff; padding: 2cqw; }
+.mp-ops-tbl tr.mp-ops-rum td { font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; padding-top: 1.8cqw; border-bottom: 1px solid rgba(26, 23, 20, 0.5); }
 .mp-ops-tbl { background: #EFEAE1; padding: 3cqw; display: flex; flex-direction: column; gap: 2cqw; }
 .mp-ops-head { display: flex; justify-content: space-between; align-items: baseline; }
 .mp-ops table { width: 100%; border-collapse: collapse; font-size: 1.55cqw; }

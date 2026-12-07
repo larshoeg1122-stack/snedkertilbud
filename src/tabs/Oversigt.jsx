@@ -298,7 +298,7 @@ export default function Oversigt({ projects, mails, ws, project, updateProject, 
 
 // Tilbudsmappen som små kasser, så man hurtigt kan se, hvilket projekt det er.
 function MappeOverblik({ p, ws, openDoc }) {
-  const calc = useMemo(() => computeProject(p.lines, ws), [p.lines, ws]);
+  const calc = useMemo(() => computeProject(p.lines, ws, p.customer?.rum), [p.lines, p.customer?.rum, ws]);
   return (
     <Mappe thumbs project={p} ws={ws} calc={calc} updateProject={() => {}} updateSettings={() => {}}
       tilbud={<TilbudDoc project={p} ws={ws} calc={calc} doc="tilbud" />}

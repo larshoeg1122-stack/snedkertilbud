@@ -51,7 +51,26 @@ export function priceLine(l, ws) {
   };
 }
 
-export function computeProject(lines, ws) {
+/** Projektets rum (customer.rum = [{ id, navn }]): linjerne grupperet pr. rum. Linjer uden rum samles som "Øvrigt" til sidst. */
+export function rumGrupper(rows, rum) {
+  if (!rum?.length) return [];
+  const g = rum.map((r, i) => ({ id: r.id, nr: i + 1, navn: r.navn || 'Rum ' + (i + 1), rows: [] }));
+  const ids = byId(g);
+  const rest = { id: null, nr: null, navn: 'Øvrigt', rows: [] };
+  rows.forEach((l) => (ids[l.rumId] || rest).rows.push(l));
+  return [...g, rest].filter((x) => x.id || x.rows.length).map((x) => ({ ...x, sum: x.rows.reduce((a, l) => a + l.total, 0) }));
+}
+export const rumLabel = (g) => (g.id ? `Rum ${g.nr} · ${g.navn}` : g.navn);
+
+/** Sorterer linjerne, så hvert rum ligger samlet i rummenes rækkefølge – så følger positionsnumrene rummene. */
+export function sortLinjer(lines, rum) {
+  if (!rum?.length) return lines;
+  const idx = Object.fromEntries(rum.map((r, i) => [r.id, i]));
+  const k = (l) => idx[l.rumId] ?? rum.length;
+  return lines.map((l, i) => [l, i]).sort((a, b) => k(a[0]) - k(b[0]) || a[1] - b[1]).map((x) => x[0]);
+}
+
+export function computeProject(lines, ws, rum) {
   // Position = linjens nummer i projektet (1, 2, 3 …) – går igen i tilbud, skæreliste og skuffer.
   const rows = (lines || []).map((l, i) => { const r = priceLine(l, ws); return r && { ...r, pos: i + 1 }; }).filter(Boolean);
   const st = ws.settings;
@@ -68,7 +87,7 @@ export function computeProject(lines, ws) {
     return { ...k, lines: ls, antal: ls.reduce((a, l) => a + l.antal, 0), sum: ls.reduce((a, l) => a + l.total, 0) };
   });
   return {
-    rows, kats,
+    rows, kats, rum: rumGrupper(rows, rum),
     totals: { elementer, avance, montage, levering, netto, moms, brutto },
     range: r(brutto * 0.9).toLocaleString('da-DK') + ' – ' + r(brutto * 1.1).toLocaleString('da-DK') + ' kr.'
   };

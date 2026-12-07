@@ -1,14 +1,19 @@
 // 02 Projekt: optælling af moduler, fronter, tilsætninger, gavle og sokler – med diktering.
 import { useEffect, useRef, useState } from 'react';
 import { KATS, reolFag, uid } from '../lib/defaults.js';
-import { byId, fmt, hasFronts, num, priceLine } from '../lib/calc.js';
+import { byId, fmt, hasFronts, num, priceLine, rumLabel, sortLinjer } from '../lib/calc.js';
 import { interpret } from '../lib/dictation.js';
 import { SectionHead, CardHead, Stepper, TrashIcon, MicIcon } from '../components/ui.jsx';
 
 const Rec = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
 
 export default function Udvikling({ project, ws, calc, updateProject }) {
-  const setLines = (fn) => updateProject(project.id, (p) => ({ ...p, lines: fn(p.lines || []) }));
+  // Linjerne holdes sorteret efter rum, så positionsnumrene følger rummene i tilbuddet.
+  const setLines = (fn) => updateProject(project.id, (p) => ({ ...p, lines: sortLinjer(fn(p.lines || []), p.customer?.rum) }));
+  const rum = project.customer?.rum || [];
+  const [aktivRum, setAktivRum] = useState(() => rum[rum.length - 1]?.id || '');
+  const rumId = rum.some((r) => r.id === aktivRum) ? aktivRum : '';
+  const medRum = (l) => (rumId ? { ...l, rumId } : l);
   const [kat, setKat] = useState('modul');
   const [itemId, setItemId] = useState('');
   const [matId, setMatId] = useState(ws.materials[0]?.id);
@@ -32,7 +37,7 @@ export default function Udvikling({ project, ws, calc, updateProject }) {
 
   const add = () => {
     if (!item || (isReol && !reolAntal)) return;
-    const l = { id: uid('l'), itemId, matId, antal: isReol ? reolAntal : antal };
+    const l = medRum({ id: uid('l'), itemId, matId, antal: isReol ? reolAntal : antal });
     if (item.kat === 'front') Object.assign(l, { modelId, h, b });
     if (hasFronts(item)) l.modelId = modelId;
     if (isReol) { l.b = b; setB(''); }
@@ -46,7 +51,9 @@ export default function Udvikling({ project, ws, calc, updateProject }) {
     <>
       <SectionHead del="2" title="Projekt" lead="Sig eller skriv hvad der skal bruges – fx “10 kabinetter i laminat og en højskabslåge 2 meter gange 60 cm i frame eg”. Du kan også bygge linjerne op manuelt." />
 
-      <Dictation ws={ws} draft={{ matId, modelId }} onAccept={(sugg) => setLines((ls) => [...ls, ...sugg.map(({ key, raw, dimsSpoken, ...s }) => ({ id: uid('l'), ...s }))])} />
+      <Rum project={project} rum={rum} rumId={rumId} setAktivRum={setAktivRum} updateProject={updateProject} calc={calc} />
+
+      <Dictation ws={ws} draft={{ matId, modelId }} onAccept={(sugg) => setLines((ls) => [...ls, ...sugg.map(({ key, raw, dimsSpoken, ...s }) => medRum({ id: uid('l'), ...s }))])} />
 
       <section className="card">
         <CardHead title="Tilføj manuelt" />
@@ -111,8 +118,75 @@ export default function Udvikling({ project, ws, calc, updateProject }) {
         </div>
       </section>
 
-      <Lines project={project} ws={ws} calc={calc} setLines={setLines} />
+      <Lines project={project} ws={ws} calc={calc} setLines={setLines} rum={rum} />
     </>
+  );
+}
+
+// Inddel projektet i rum (fx Rum 1 · Soveværelse, Rum 2 · Køkken). Nye linjer lægges i det valgte rum.
+function Rum({ project, rum, rumId, setAktivRum, updateProject, calc }) {
+  const [nyt, setNyt] = useState('');
+  const setAlt = (fn) => updateProject(project.id, (p) => {
+    const { rum: r, lines } = fn(p.customer?.rum || [], p.lines || []);
+    return { ...p, customer: { ...p.customer, rum: r }, lines: sortLinjer(lines, r) };
+  });
+  const tilfoej = () => {
+    const navn = nyt.trim();
+    if (!navn) return;
+    const id = uid('r');
+    setAlt((r, lines) => ({ rum: [...r, { id, navn }], lines }));
+    setAktivRum(id);
+    setNyt('');
+  };
+  const omdoeb = (id, navn) => setAlt((r, lines) => ({ rum: r.map((x) => (x.id === id ? { ...x, navn } : x)), lines }));
+  const flyt = (id, d) => setAlt((r, lines) => {
+    const i = r.findIndex((x) => x.id === id), k = i + d;
+    if (i < 0 || k < 0 || k >= r.length) return { rum: r, lines };
+    const n = r.slice(); [n[i], n[k]] = [n[k], n[i]];
+    return { rum: n, lines };
+  });
+  const slet = (id) => setAlt((r, lines) => ({ rum: r.filter((x) => x.id !== id), lines: lines.map(({ rumId: rid, ...l }) => (rid && rid !== id ? { ...l, rumId: rid } : l)) }));
+  const valgt = rum.find((r) => r.id === rumId);
+  const nr = rum.findIndex((r) => r.id === rumId) + 1;
+  const sum = (id) => calc.rum.find((g) => g.id === id);
+
+  return (
+    <section className="card">
+      <CardHead title="Rum">{rum.length ? 'Nye linjer lægges i det valgte rum' : 'Inddel projektet efter rum – valgfrit'}</CardHead>
+      <div className="card-pad">
+        {rum.length > 0 && (
+          <div className="row" role="group" aria-label="Vælg rum">
+            {rum.map((r, i) => {
+              const g = sum(r.id);
+              return (
+                <button key={r.id} type="button" className="chip" aria-pressed={r.id === rumId} onClick={() => setAktivRum(r.id)}>
+                  <span className="num muted">Rum {i + 1}</span> {r.navn || 'Uden navn'} <span className="muted num" style={{ fontSize: 12 }}>· {g?.rows.length || 0} {g?.rows.length === 1 ? 'linje' : 'linjer'}</span>
+                </button>
+              );
+            })}
+            <button type="button" className="chip" aria-pressed={!rumId} onClick={() => setAktivRum('')}>Uden rum</button>
+          </div>
+        )}
+        {valgt && (
+          <div className="row-end">
+            <div className="field grow">
+              <label htmlFor="rumnavn">Navn på rum {nr}</label>
+              <input id="rumnavn" className="input" value={valgt.navn} onChange={(e) => omdoeb(valgt.id, e.target.value)} />
+            </div>
+            <button type="button" className="btn" disabled={nr <= 1} onClick={() => flyt(valgt.id, -1)} aria-label="Flyt rummet frem">↑</button>
+            <button type="button" className="btn" disabled={nr >= rum.length} onClick={() => flyt(valgt.id, 1)} aria-label="Flyt rummet tilbage">↓</button>
+            <button type="button" className="btn" onClick={() => { if (window.confirm('Slet ' + rumLabel({ id: 1, nr, navn: valgt.navn }) + '? Linjerne bliver i projektet, men uden rum.')) { slet(valgt.id); setAktivRum(''); } }}><TrashIcon /> Slet rum</button>
+          </div>
+        )}
+        <form className="row-end" onSubmit={(e) => { e.preventDefault(); tilfoej(); }}>
+          <div className="field grow">
+            <label htmlFor="nytrum">Nyt rum</label>
+            <input id="nytrum" className="input" placeholder={rum.length ? 'fx Køkken' : 'fx Soveværelse'} value={nyt} onChange={(e) => setNyt(e.target.value)} />
+          </div>
+          <button type="submit" className="btn btn-primary" disabled={!nyt.trim()}>+ Tilføj rum {rum.length + 1}</button>
+        </form>
+      </div>
+    </section>
   );
 }
 
@@ -187,7 +261,7 @@ function Dictation({ ws, draft, onAccept }) {
   );
 }
 
-function Lines({ project, ws, calc, setLines }) {
+function Lines({ project, ws, calc, setLines, rum }) {
   const upd = (id, patch) => setLines((ls) => ls.map((l) => (l.id === id ? { ...l, ...patch } : l)));
   const del = (id) => setLines((ls) => ls.filter((l) => l.id !== id));
   return (
@@ -200,12 +274,24 @@ function Lines({ project, ws, calc, setLines }) {
           <table className="tbl stack-sm">
             <thead><tr><th>Pos.</th><th>Element</th><th>Materiale / front</th><th>Antal</th><th className="right">Stk.-pris</th><th className="right">I alt</th><th><span className="sr-only">Slet</span></th></tr></thead>
             <tbody>
-              {calc.rows.map((l) => (
+              {(calc.rum.length ? calc.rum : [{ id: 'alle', rows: calc.rows }]).flatMap((g) => [
+                calc.rum.length > 0 && (
+                  <tr key={'rum-' + g.id} className="rum-row">
+                    <td colSpan={7}><span className="strong">{rumLabel(g)}</span> <span className="muted">· {g.rows.length} {g.rows.length === 1 ? 'linje' : 'linjer'} · {fmt(g.sum)}</span></td>
+                  </tr>
+                ),
+                ...g.rows.map((l) => (
                 <tr key={l.id}>
                   <td className="num strong" data-label="Pos." style={{ width: 56 }}>{l.pos}</td>
                   <td className="full">
                     <div>{l.docNavn}</div>
                     <div className="muted xs">{l.katNavn}{l.isFront && ' · skab ' + l.fc.skab + ' → låge ' + l.fc.laage}</div>
+                    {rum.length > 0 && (
+                      <select className="select" aria-label={'Rum for ' + l.docNavn} style={{ marginTop: 4 }} value={rum.some((r) => r.id === l.rumId) ? l.rumId : ''} onChange={(e) => upd(l.id, { rumId: e.target.value || undefined })}>
+                        {rum.map((r, i) => <option key={r.id} value={r.id}>Rum {i + 1} · {r.navn}</option>)}
+                        <option value="">Uden rum</option>
+                      </select>
+                    )}
                   </td>
                   <td className="full">
                     <select className="select" aria-label="Materiale" value={l.matId} onChange={(e) => upd(l.id, { matId: e.target.value })}>
@@ -230,7 +316,8 @@ function Lines({ project, ws, calc, setLines }) {
                   <td className="right num strong" data-label="I alt">{fmt(l.total)}</td>
                   <td data-label="Slet linje"><button className="btn-icon" aria-label={'Slet ' + l.docNavn} onClick={() => del(l.id)}><TrashIcon /></button></td>
                 </tr>
-              ))}
+                ))
+              ])}
             </tbody>
           </table>
         </div>

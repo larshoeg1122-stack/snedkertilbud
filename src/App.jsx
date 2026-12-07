@@ -178,7 +178,7 @@ function Workspace({ session, wsId, onSkift }) {
   const [tab, setTab] = useState('kunde');
   const [docReq, setDocReq] = useState(null);
   const { ws, projects, current, currentId, setCurrentId, createProject, saving, error, setError } = store;
-  const calc = useMemo(() => (ws && current ? computeProject(current.lines, ws) : null), [ws, current]);
+  const calc = useMemo(() => (ws && current ? computeProject(current.lines, ws, current.customer?.rum) : null), [ws, current]);
   // Fanen åbner altid i toppen.
   useEffect(() => { window.scrollTo(0, 0); }, [tab, docReq?.n]);
 

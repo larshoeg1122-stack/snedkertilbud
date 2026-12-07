@@ -1,7 +1,7 @@
 // Tilbudsmappen: 8 sider i A4, hvor side 7 er selve tilbuddet.
 // Billeder og tekster gemmes pr. projekt i customer.mappe; logo og forsidetekster pr. firma i indstillingerne.
 import { useEffect, useRef, useState } from 'react';
-import { fmtF, num } from '../lib/calc.js';
+import { fmtF, num, rumLabel } from '../lib/calc.js';
 import { uploadBillede, sletBillede, useBillede } from '../lib/billeder.js';
 
 export const SIDER = [
@@ -258,9 +258,12 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
             <table>
               <thead><tr><th>Pos.</th><th>Beskrivelse</th><th>Materiale</th><th>Mål (mm)</th><th className="right">Antal</th></tr></thead>
               <tbody>
-                {rows.map((l) => (
-                  <tr key={l.id}><td className="num">{l.pos}</td><td>{l.docNavn}</td><td>{l.mat}</td><td className="num">{maal(l)}</td><td className="num right">{fmtF(l.antal)} {l.enhed}</td></tr>
-                ))}
+                {(calc.rum?.length ? calc.rum.filter((g) => g.rows.length) : [{ id: 'alle', rows }]).flatMap((g) => [
+                  calc.rum?.length > 0 && <tr key={'rum-' + g.id} className="mp-ops-rum"><td colSpan={5}>{rumLabel(g)}</td></tr>,
+                  ...g.rows.map((l) => (
+                    <tr key={l.id}><td className="num">{l.pos}</td><td>{l.docNavn}</td><td>{l.mat}</td><td className="num">{maal(l)}</td><td className="num right">{fmtF(l.antal)} {l.enhed}</td></tr>
+                  ))
+                ])}
                 {!rows.length && <tr><td colSpan={5} className="muted">Ingen linjer i projektet endnu – de hentes fra fanen Projekt.</td></tr>}
               </tbody>
             </table>

@@ -1,6 +1,6 @@
 // 04 Tilbud: hurtigt overslag, tilbud og faktura – kan printes / gemmes som PDF.
 import { useState } from 'react';
-import { fmt } from '../lib/calc.js';
+import { fmt, rumLabel } from '../lib/calc.js';
 import { SectionHead } from '../components/ui.jsx';
 import { RATE1_PCT, fakturaNr, raterOf } from '../lib/forloeb.js';
 import Mappe from '../components/Mappe.jsx';
@@ -100,15 +100,23 @@ export function TilbudDoc({ project, ws, calc, doc = 'tilbud' }) {
             Ud fra den foreløbige beskrivelse forventer vi en samlet pris i intervallet <strong className="num">{calc.range}</strong> inkl. moms. Endelig pris gives efter opmåling.
           </p>
           <div className="doc-lines">
-            {calc.kats.filter((k) => k.antal > 0).map((k) => (
-              <div key={k.id}><span>{k.navn}</span><span className="num right">{String(k.antal).replace('.', ',')}</span><span /><span className="num right">{fmt(k.sum)}</span></div>
-            ))}
+            {calc.rum.length > 0
+              ? calc.rum.filter((g) => g.rows.length).map((g) => (
+                <div key={g.id || 'rest'}><span>{rumLabel(g)}</span><span className="num right">{g.rows.length} {g.rows.length === 1 ? 'linje' : 'linjer'}</span><span /><span className="num right">{fmt(g.sum)}</span></div>
+              ))
+              : calc.kats.filter((k) => k.antal > 0).map((k) => (
+                <div key={k.id}><span>{k.navn}</span><span className="num right">{String(k.antal).replace('.', ',')}</span><span /><span className="num right">{fmt(k.sum)}</span></div>
+              ))}
           </div>
         </>
       ) : (
         <div className="doc-lines with-pos">
           <div className="doc-head"><span>Pos.</span><span>Beskrivelse</span><span className="right">Antal</span><span className="right">Stk.-pris</span><span className="right">Beløb</span></div>
-          {calc.rows.map((l) => (
+          {(calc.rum.length ? calc.rum.filter((g) => g.rows.length) : [{ id: 'alle', rows: calc.rows }]).flatMap((g) => [
+            calc.rum.length > 0 && (
+              <div key={'rum-' + g.id} className="doc-rum"><span>{rumLabel(g)}</span><span className="num">{fmt(g.sum * (1 + Number(st.avance || 0) / 100))}</span></div>
+            ),
+            ...g.rows.map((l) => (
             <div key={l.id}>
               <span className="num">{l.pos}</span>
               <span>
@@ -119,7 +127,8 @@ export function TilbudDoc({ project, ws, calc, doc = 'tilbud' }) {
               <span className="num right">{fmt(l.unit * (1 + Number(st.avance || 0) / 100))}</span>
               <span className="num right">{fmt(l.total * (1 + Number(st.avance || 0) / 100))}</span>
             </div>
-          ))}
+            ))
+          ])}
           <div><span /><span>Montage, {st.montageTimer} timer à {fmt(Number(st.timepris))}</span><span /><span /><span className="num right">{fmt(t.montage)}</span></div>
           <div><span /><span>Levering</span><span /><span /><span className="num right">{fmt(t.levering)}</span></div>
         </div>
