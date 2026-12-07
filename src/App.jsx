@@ -97,14 +97,18 @@ function Workspace({ session }) {
   const [docReq, setDocReq] = useState(null);
   const { ws, projects, current, currentId, setCurrentId, createProject, saving, error, setError } = store;
   const calc = useMemo(() => (ws && current ? computeProject(current.lines, ws) : null), [ws, current]);
+  // Fanen åbner altid i toppen.
+  useEffect(() => { window.scrollTo(0, 0); }, [tab, docReq?.n]);
 
   if (!ws || !current) {
     return <div className="login muted">{error ? <div className="warn">{error}</div> : 'Indlæser værkstedet …'}</div>;
   }
   const T = TABS.find((t) => t.id === tab);
   // Åbn et bestemt dokument (fx faktura for 1. rate) for et projekt i fanen Tilbud.
+  // Fanen åbner altid i toppen. Et almindeligt fanevalg glemmer en tidligere "åbn ved side X" fra Oversigt.
+  const goTab = (id) => { setDocReq(null); setTab(id); };
   const openDoc = (id, doc, side) => { setCurrentId(id); setDocReq({ doc, side, n: Date.now() }); setTab('tilbud'); };
-  const props = { ...store, project: current, calc, setTab, openDoc, initialDoc: docReq?.doc, initialSide: docReq?.side };
+  const props = { ...store, project: current, calc, setTab: goTab, openDoc, initialDoc: docReq?.doc, initialSide: docReq?.side };
 
   return (
     <>
@@ -121,13 +125,13 @@ function Workspace({ session }) {
                 <option key={p.id} value={p.id}>{(p.customer?.navn || 'Uden navn') + ' – ' + (p.customer?.projekt || '')}</option>
               ))}
             </select>
-            <button className="btn btn-sm" onClick={() => { createProject(); setTab('kunde'); }}>+ Nyt projekt</button>
+            <button className="btn btn-sm" onClick={() => { createProject(); goTab('kunde'); }}>+ Nyt projekt</button>
             <button className="btn btn-sm btn-ghost" onClick={() => supabase.auth.signOut()}>Log ud</button>
           </div>
         </div>
         <nav className="tabs" aria-label="Faner">
           {TABS.map((t, i) => (
-            <button key={t.id} className="tab" aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
+            <button key={t.id} className="tab" aria-current={tab === t.id ? 'page' : undefined} onClick={() => goTab(t.id)}>
               <span className="tab-nr">{String(i + 1).padStart(2, '0')}</span>
               <span><span className="tab-label">{t.label}</span><span className="tab-sub">{t.sub}</span></span>
             </button>
