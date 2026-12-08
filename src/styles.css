@@ -314,7 +314,7 @@ a { color: var(--ink); }
 .mp-edit-f.wide { grid-column: 1 / -1; }
 .mp-edit-f input, .mp-edit-f textarea { font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 2px; padding: 8px 10px; resize: vertical; }
 
-.mp-page { position: relative; width: 100%; aspect-ratio: 210 / 297; container-type: inline-size; overflow: hidden; background: #F4F0E8; color: var(--ink); box-shadow: 0 12px 32px rgba(26, 23, 20, 0.08); border: 1px solid #DDD5C8; display: flex; flex-direction: column; padding: 7cqw; gap: 4cqw; }
+.mp-page { position: relative; width: 100%; aspect-ratio: 210 / 297; container-type: inline-size; overflow: hidden; background: #F4F0E8; color: var(--ink); box-shadow: 0 12px 32px rgba(26, 23, 20, 0.08); border: 1px solid #DDD5C8; display: flex; flex-direction: column; padding: 7%; gap: 4cqw; }
 .mp-micro { font-size: 1.35cqw; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; line-height: 1.5; }
 .mp-serif { font-family: var(--serif); font-weight: 400; }
 .mp-h { margin: 0; font-size: 5.6cqw; line-height: 1.08; letter-spacing: -0.01em; }
@@ -352,9 +352,11 @@ a { color: var(--ink); }
 .mp-brand-under.sm { font-size: 2.4cqw; }
 
 /* 2 info fra kunde */
+.mp-info-top { display: flex; flex-direction: column; gap: 0.8cqw; flex: none; }
+.mp-info-under { font-size: 1.15cqw; line-height: 1.5; color: var(--muted); max-width: 40cqw; white-space: pre-line; }
 .mp-info-img { align-self: flex-end; width: 40cqw; height: 50cqw; flex: none; margin-top: -4cqw; }
 /* Indsat billede ligger gennemsigtigt oven på siden (som logoet på forsiden), mindre og i højre side. */
-.mp-info-img.has { position: absolute; top: 39.2cqw; right: 17.9cqw; align-self: auto; width: 46cqw; height: 57cqw; margin: 0; z-index: 2; background: none; }
+.mp-info-img.has { position: absolute; top: 46cqw; right: 23cqw; align-self: auto; width: 58cqw; height: 54cqw; margin: 0; z-index: 2; background: none; }
 .mp-info-img.has img { object-position: right top; }
 /* Teksten samles i bunden; billedet ligger gennemsigtigt over den, hvis de mødes. */
 .mp-info-img.has ~ .mp-row-bot { margin-top: 4cqw; }
@@ -370,7 +372,7 @@ a { color: var(--ink); }
 .mp-kunde dd { margin: 0.4cqw 0 0; }
 
 /* 3 look */
-.mp-look { background: #3A3A3C; color: #fff; padding: 5cqw 7cqw; gap: 2cqw; }
+.mp-look { background: #3A3A3C; color: #fff; padding: 5% 7%; gap: 2cqw; }
 .mp-look .mp-look-img { flex: 1; margin: 0 -3cqw; }
 .mp-look-brand { display: flex; flex-direction: column; align-items: center; gap: 1.2cqw; flex: none; }
 .mp-look-brand .mp-logo { max-height: 7cqw; }
@@ -378,7 +380,7 @@ a { color: var(--ink); }
 
 /* 4 opsætning */
 /* A4, men arket vokser, hvis indholdet er længere (aspect-ratio + overflow visible). */
-.mp-ops { aspect-ratio: 210 / 297; overflow: visible; padding: 5cqw; gap: 2.5cqw; }
+.mp-ops { aspect-ratio: 210 / 297; overflow: visible; padding: 5%; gap: 2.5cqw; }
 .mp-ops-imgs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2cqw; height: 34cqw; flex: none; }
 .mp-ops-imgs.stor { height: 50cqw; }
 /* Checkliste og beskrivelse: overskrift i samme serif som "Jeres ønsker, vores udgangspunkt." */
@@ -406,7 +408,7 @@ a { color: var(--ink); }
 .mp-det-tekst { margin: 0; align-self: flex-end; text-align: right; font-family: var(--serif); font-size: 3.4cqw; line-height: 1.2; max-width: 50cqw; }
 
 /* 7 tilbud – selve tilbuddet fylder siden */
-.mp-tilbud { padding: 0; aspect-ratio: auto; min-height: 141.4cqw; }
+.mp-tilbud { padding: 0; aspect-ratio: 210 / 297; overflow: visible; }
 .mp-tilbud .paper.doc { border: 0; box-shadow: none; max-width: none; border-radius: 0; flex: 1; display: flex; flex-direction: column; }
 .mp-tilbud .doc-top { flex: 1; }
 
@@ -435,7 +437,8 @@ a { color: var(--ink); }
 .mp-thumb { flex: none; display: flex; flex-direction: column; gap: 6px; background: none; border: 0; padding: 0; text-align: left; font-size: 12px; color: var(--ink-2); width: 120px; }
 .mp-thumb-box { display: block; position: relative; width: 120px; height: 170px; overflow: hidden; border: 1px solid var(--line); border-radius: 2px; background: #F4F0E8; transition: transform 0.12s, box-shadow 0.12s; }
 .mp-thumb:hover .mp-thumb-box, .mp-thumb:focus-visible .mp-thumb-box { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(26, 23, 20, 0.14); }
-.mp-thumb-box > .mp-page { position: absolute; top: 0; left: 0; width: 600px; transform: scale(0.2); transform-origin: 0 0; box-shadow: none; border: 0; pointer-events: none; }
+.mp-thumb-sc { position: absolute; top: 0; left: 0; width: 600px; transform: scale(0.2); transform-origin: 0 0; pointer-events: none; }
+.mp-thumb-sc > .mp-page { box-shadow: none; border: 0; }
 .mp-thumb.is-skjult { opacity: 0.4; }
 .mp-thumb-lbl { line-height: 1.3; }
 

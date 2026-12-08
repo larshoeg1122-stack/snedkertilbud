@@ -17,6 +17,7 @@ export const SIDER = [
 
 const TEKST = {
   infoTitel: 'Jeres ønsker, *vores udgangspunkt.*',
+  infoUnder: 'Inspiration',
   lookTitel: 'Rum · der · taler',
   lookBund: 'Lys · form · ro',
   tegningTitel: 'Arbejdstegning',
@@ -136,7 +137,7 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
     const titel = del?.navn ? S.navn + ' · ' + del.navn : S.navn;
     if (thumbs) return (
       <button key={pid} type="button" className={`mp-thumb ${skjul[pid] ? 'is-skjult' : ''}`} onClick={() => onOpen?.(pid)} title={'Åbn ' + titel}>
-        <span className="mp-thumb-box" aria-hidden="true"><span className={`mp-page ${cls}`}>{body}</span></span>
+        <span className="mp-thumb-box" aria-hidden="true"><span className="mp-thumb-sc"><span className={`mp-page ${cls}`}>{body}</span></span></span>
         <span className="mp-thumb-lbl"><span className="num muted">{nr}</span> {del?.navn || S.navn}</span>
       </button>
     );
@@ -205,8 +206,9 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
 
       {side('info', 'mp-info', (
         <>
-          <div className="mp-row-top">
+          <div className="mp-info-top">
             <span className="mp-micro">Info fra kunde</span>
+            {String(T.infoUnder || '').trim() && <span className="mp-info-under">{T.infoUnder}</span>}
           </div>
           {felt('info', { className: 'mp-info-img', fit: 'contain', png: true, label: 'Indsæt billede (PNG, gennemsigtigt)' })}
           <div className="mp-info-body">
@@ -227,6 +229,9 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
         </>
       ), (
         <>
+          <label className="mp-edit-f wide"><span>Lille tekst under "Info fra kunde" (tom = skjult)</span>
+            <textarea rows={2} value={T.infoUnder} onChange={setT('infoUnder')} />
+          </label>
           {edit('infoTitel', 'Overskrift (*kursiv*)')}
           <label className="mp-edit-f wide"><span>Kundens ønsker (vises i boksen under overskriften – én linje pr. ønske)</span>
             <textarea rows={4} value={T.infoOensker ?? ''} placeholder={'Fx\n– Lyst egetræ med synlige årer\n– Grebsfri låger\n– Plads til opvaskemaskine'} onChange={setT('infoOensker')} />
