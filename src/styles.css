@@ -414,7 +414,7 @@ a { color: var(--ink); }
 
 /* 8 salgsside */
 .mp-salg-h { font-size: 7cqw; max-width: 60cqw; }
-.mp-salg-grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 4cqw; }
+.mp-salg-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 4cqw; }
 .mp-salg-grid .d { display: flex; flex-direction: column; justify-content: flex-end; gap: 2cqw; }
 
 @media print {

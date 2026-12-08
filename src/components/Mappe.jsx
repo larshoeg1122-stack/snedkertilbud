@@ -329,9 +329,9 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
         <>
           <h3 className="mp-serif mp-h mp-salg-h"><Rich t={T.salgTitel} /></h3>
           <div className="mp-salg-grid">
-            {felt('salg-0', { className: 'a', label: 'Billede' })}
-            {felt('salg-1', { className: 'b', label: 'Billede', fit: 'contain' })}
-            {felt('salg-2', { className: 'c', label: 'Billede' })}
+            {felt('salg-0', { className: 'a', label: 'Billede', fit: 'contain', png: true })}
+            {felt('salg-1', { className: 'b', label: 'Billede', fit: 'contain', png: true })}
+            {felt('salg-2', { className: 'c', label: 'Billede', fit: 'contain', png: true })}
             <div className="d"><p className="mp-p">{T.salgTekst}</p><span className="mp-micro">— {st.firma}</span></div>
           </div>
         </>
