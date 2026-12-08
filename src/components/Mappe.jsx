@@ -12,7 +12,7 @@ export const SIDER = [
   { id: 'tegning', navn: 'Arbejdstegning' },
   { id: 'detaljer', navn: 'Detaljer' },
   { id: 'tilbud', navn: 'Tilbud og faktura' },
-  { id: 'salg', navn: 'Salgsside' }
+  { id: 'salg', navn: 'Materiale' }
 ];
 
 const TEKST = {
@@ -22,7 +22,7 @@ const TEKST = {
   lookBund: 'Lys · form · ro',
   tegningTitel: 'Arbejdstegning',
   detaljerTekst: 'Hvor struktur møder stille detalje',
-  salgTitel: 'Roen findes i *detaljerne.*',
+  salgTitel: 'Materiale',
   salgTekst: 'Det gode resultat ligger i den omhyggelige bearbejdning, ærlige materialer og rum, der er lette at leve i.'
 };
 
