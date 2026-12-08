@@ -253,10 +253,22 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
       {(calc.rum?.length ? calc.rum : [null]).map((g, i) => {
         const k = (n) => (g?.id ? `ops-${g.id}-${n}` : 'ops-' + n);
         const ls = g ? g.rows : rows;
+        const check = String(T[k('check')] ?? '');
+        const punkter = check.split('\n').map((s) => s.replace(/^\s*[-–•*☐]\s*/, '').trim()).filter(Boolean);
+        const beskr = String(T[k('beskr')] ?? '');
         return side('ops', 'mp-ops', (
           <>
+            <div className="mp-ops-imgs stor">
+              {[0, 1, 2].map((n) => <Fragment key={n}>{felt(k('top-' + n), { fit: 'contain', png: true, label: 'Indsæt billede (PNG)' })}</Fragment>)}
+            </div>
             <div className="mp-ops-imgs">
               {[0, 1, 2].map((n) => <Fragment key={n}>{felt(k(n), { fit: 'contain', png: true, label: 'Indsæt billede (PNG)' })}</Fragment>)}
+            </div>
+            <div className="mp-ops-check">
+              <h3 className="mp-serif mp-h">Checkliste</h3>
+              {punkter.length
+                ? <ul>{punkter.map((p, n) => <li key={n}><span className="mp-box" aria-hidden="true" />{p}</li>)}</ul>
+                : <p className="mp-tom no-print">Skriv checkpunkterne i feltet under siden – ét punkt pr. linje.</p>}
             </div>
             <div className="mp-ops-tbl">
               <div className="mp-ops-head"><span className="mp-h3">{g ? rumLabel(g) : 'Opsætning'}</span><span className="mp-micro">{c.projekt}</span></div>
@@ -270,8 +282,21 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
                 </tbody>
               </table>
             </div>
+            <div className="mp-ops-beskr">
+              <h3 className="mp-serif mp-h">Beskrivelse</h3>
+              {beskr.trim() ? <p className="mp-p">{beskr}</p> : <p className="mp-tom no-print">Skriv beskrivelsen i feltet under siden.</p>}
+            </div>
           </>
-        ), null, g && i > 0 ? { id: 'ops-' + (g.id || 'rest'), navn: rumLabel(g) } : g ? { id: 'ops', navn: rumLabel(g) } : null);
+        ), (
+          <>
+            <label className="mp-edit-f wide"><span>Checkliste – ét punkt pr. linje{g ? ' (' + rumLabel(g) + ')' : ''}</span>
+              <textarea rows={5} value={check} placeholder={'Fx\nMål tjekket på stedet\nStikkontakter flyttet\nGulv i vater'} onChange={setT(k('check'))} />
+            </label>
+            <label className="mp-edit-f wide"><span>Beskrivelse{g ? ' (' + rumLabel(g) + ')' : ''}</span>
+              <textarea rows={4} value={beskr} onChange={setT(k('beskr'))} />
+            </label>
+          </>
+        ), g && i > 0 ? { id: 'ops-' + (g.id || 'rest'), navn: rumLabel(g) } : g ? { id: 'ops', navn: rumLabel(g) } : null);
       })}
 
       {side('tegning', 'mp-tegning', (

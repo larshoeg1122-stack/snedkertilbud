@@ -157,7 +157,8 @@ function Rum({ project, rum, rumId, setAktivRum, updateProject, calc }) {
       const m = p.customer?.mappe;
       const billeder = m?.billeder && Object.fromEntries(Object.entries(m.billeder).filter(([k]) => !k.startsWith(pre)));
       const skjul = m?.skjul && Object.fromEntries(Object.entries(m.skjul).filter(([k]) => k !== 'ops-' + id));
-      return { ...p, lines: sortLinjer(lines, r), customer: { ...p.customer, rum: r, ...(m ? { mappe: { ...m, ...(billeder && { billeder }), ...(skjul && { skjul }) } } : {}) } };
+      const tekst = m?.tekst && Object.fromEntries(Object.entries(m.tekst).filter(([k]) => !k.startsWith(pre)));
+      return { ...p, lines: sortLinjer(lines, r), customer: { ...p.customer, rum: r, ...(m ? { mappe: { ...m, ...(billeder && { billeder }), ...(skjul && { skjul }), ...(tekst && { tekst }) } } : {}) } };
     });
   };
   const valgt = rum.find((r) => r.id === rumId);

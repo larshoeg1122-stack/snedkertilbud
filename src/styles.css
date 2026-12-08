@@ -377,8 +377,16 @@ a { color: var(--ink); }
 .mp-look .mp-row-bot { margin-top: 0; }
 
 /* 4 opsætning */
-.mp-ops { aspect-ratio: auto; min-height: 141.4cqw; padding: 5cqw; gap: 3cqw; }
-.mp-ops-imgs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2cqw; height: 46cqw; flex: none; }
+/* A4, men arket vokser, hvis indholdet er længere (aspect-ratio + overflow visible). */
+.mp-ops { aspect-ratio: 210 / 297; overflow: visible; padding: 5cqw; gap: 2.5cqw; }
+.mp-ops-imgs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2cqw; height: 34cqw; flex: none; }
+.mp-ops-imgs.stor { height: 50cqw; }
+/* Checkliste og beskrivelse: overskrift i samme serif som "Jeres ønsker, vores udgangspunkt." */
+.mp-ops-check, .mp-ops-beskr { display: flex; flex-direction: column; gap: 2cqw; }
+.mp-ops-check ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1.2cqw 4cqw; font-size: 1.7cqw; line-height: 1.4; }
+.mp-ops-check li { display: flex; gap: 1.4cqw; align-items: flex-start; }
+.mp-box { flex: none; width: 1.7cqw; height: 1.7cqw; margin-top: 0.2cqw; border: 1px solid var(--ink); }
+.mp-tom { margin: 0; font-size: 1.6cqw; color: var(--muted); font-style: italic; }
 .mp-ops-tbl { background: #EFEAE1; padding: 3cqw; display: flex; flex-direction: column; gap: 2cqw; }
 .mp-ops-head { display: flex; justify-content: space-between; align-items: baseline; }
 .mp-ops table { width: 100%; border-collapse: collapse; font-size: 1.55cqw; }
