@@ -370,8 +370,8 @@ a { color: var(--ink); }
 .mp-kunde dd { margin: 0.4cqw 0 0; }
 
 /* 3 look */
-.mp-look { background: #3A3A3C; color: #fff; padding: 7cqw 7cqw; }
-.mp-look .mp-look-img { flex: 1; margin: 0 9cqw; }
+.mp-look { background: #3A3A3C; color: #fff; padding: 5cqw 7cqw; gap: 2cqw; }
+.mp-look .mp-look-img { flex: 1; margin: 0 -3cqw; }
 .mp-look-brand { display: flex; flex-direction: column; align-items: center; gap: 1.2cqw; flex: none; }
 .mp-look-brand .mp-logo { max-height: 7cqw; }
 .mp-look .mp-row-bot { margin-top: 0; }
