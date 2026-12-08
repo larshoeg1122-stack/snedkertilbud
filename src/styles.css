@@ -378,7 +378,7 @@ a { color: var(--ink); }
 
 /* 4 opsætning */
 .mp-ops { aspect-ratio: auto; min-height: 141.4cqw; padding: 5cqw; gap: 3cqw; }
-.mp-ops-imgs { display: grid; grid-template-columns: 1.3fr 1fr 0.45fr; gap: 1.5cqw; height: 46cqw; flex: none; background: #fff; padding: 2cqw; }
+.mp-ops-imgs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2cqw; height: 46cqw; flex: none; }
 .mp-ops-tbl { background: #EFEAE1; padding: 3cqw; display: flex; flex-direction: column; gap: 2cqw; }
 .mp-ops-head { display: flex; justify-content: space-between; align-items: baseline; }
 .mp-ops table { width: 100%; border-collapse: collapse; font-size: 1.55cqw; }
