@@ -1,6 +1,6 @@
 // Tilbudsmappen: 8 sider i A4, hvor side 7 er selve tilbuddet.
 // Billeder og tekster gemmes pr. projekt i customer.mappe; logo og forsidetekster pr. firma i indstillingerne.
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { fmtF, num, rumLabel } from '../lib/calc.js';
 import { uploadBillede, sletBillede, useBillede } from '../lib/billeder.js';
 
@@ -128,21 +128,24 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
   useEffect(() => { if (start && !thumbs) setTimeout(() => go(start), 60); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const go = (id) => document.getElementById('mp-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-  const side = (id, cls, body, tools) => {
+  // del: en side kan fylde flere ark (fx Opsætning: ét ark pr. rum) – { id, navn } for det enkelte ark.
+  const side = (id, cls, body, tools, del) => {
     const nr = SIDER.findIndex((s) => s.id === id) + 1;
     const S = SIDER[nr - 1];
+    const pid = del?.id || id;
+    const titel = del?.navn ? S.navn + ' · ' + del.navn : S.navn;
     if (thumbs) return (
-      <button key={id} type="button" className={`mp-thumb ${skjul[id] ? 'is-skjult' : ''}`} onClick={() => onOpen?.(id)} title={'Åbn ' + S.navn}>
+      <button key={pid} type="button" className={`mp-thumb ${skjul[pid] ? 'is-skjult' : ''}`} onClick={() => onOpen?.(pid)} title={'Åbn ' + titel}>
         <span className="mp-thumb-box" aria-hidden="true"><span className={`mp-page ${cls}`}>{body}</span></span>
-        <span className="mp-thumb-lbl"><span className="num muted">{nr}</span> {S.navn}</span>
+        <span className="mp-thumb-lbl"><span className="num muted">{nr}</span> {del?.navn || S.navn}</span>
       </button>
     );
     return (
-      <section key={id} id={'mp-' + id} className={`mp-wrap ${skjul[id] ? 'is-skjult' : ''}`}>
+      <section key={pid} id={'mp-' + pid} className={`mp-wrap ${skjul[pid] ? 'is-skjult' : ''}`}>
         <div className="mp-bar no-print">
           <span className="mp-nr">{String(nr).padStart(2, '0')}</span>
-          <span className="strong">{S.navn}</span>
-          <label className="mp-med"><input type="checkbox" checked={!skjul[id]} onChange={() => toggle(id)} /> Med i tilbuddet</label>
+          <span className="strong">{titel}</span>
+          <label className="mp-med"><input type="checkbox" checked={!skjul[pid]} onChange={() => toggle(pid)} /> Med i tilbuddet</label>
         </div>
         <div className={`mp-page ${cls}`}>{body}</div>
         {tools && <div className="mp-edit no-print">{tools}</div>}
@@ -246,30 +249,30 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
         <>{edit('lookTitel', 'Ord øverst (adskil med ·)')}{edit('lookBund', 'Ord nederst (adskil med ·)')}</>
       ))}
 
-      {side('ops', 'mp-ops', (
-        <>
-          <div className="mp-ops-imgs">
-            {felt('ops-0', { fit: 'contain', label: 'Tegning' })}
-            {felt('ops-1', { fit: 'contain', label: 'Tegning' })}
-            {felt('ops-2', { fit: 'contain', label: 'Tegning' })}
-          </div>
-          <div className="mp-ops-tbl">
-            <div className="mp-ops-head"><span className="mp-h3">Opsætning</span><span className="mp-micro">{c.projekt}</span></div>
-            <table>
-              <thead><tr><th>Pos.</th><th>Beskrivelse</th><th>Materiale</th><th>Mål (mm)</th><th className="right">Antal</th></tr></thead>
-              <tbody>
-                {(calc.rum?.length ? calc.rum.filter((g) => g.rows.length) : [{ id: 'alle', rows }]).flatMap((g) => [
-                  calc.rum?.length > 0 && <tr key={'rum-' + g.id} className="mp-ops-rum"><td colSpan={5}>{rumLabel(g)}</td></tr>,
-                  ...g.rows.map((l) => (
+      {/* Opsætning: ét ark pr. rum med 3 billeder; uden rum ét ark med alle linjer. */}
+      {(calc.rum?.length ? calc.rum : [null]).map((g, i) => {
+        const k = (n) => (g?.id ? `ops-${g.id}-${n}` : 'ops-' + n);
+        const ls = g ? g.rows : rows;
+        return side('ops', 'mp-ops', (
+          <>
+            <div className="mp-ops-imgs">
+              {[0, 1, 2].map((n) => <Fragment key={n}>{felt(k(n), { fit: 'contain', png: true, label: 'Indsæt billede (PNG)' })}</Fragment>)}
+            </div>
+            <div className="mp-ops-tbl">
+              <div className="mp-ops-head"><span className="mp-h3">{g ? rumLabel(g) : 'Opsætning'}</span><span className="mp-micro">{c.projekt}</span></div>
+              <table>
+                <thead><tr><th>Pos.</th><th>Beskrivelse</th><th>Materiale</th><th>Mål (mm)</th><th className="right">Antal</th></tr></thead>
+                <tbody>
+                  {ls.map((l) => (
                     <tr key={l.id}><td className="num">{l.pos}</td><td>{l.docNavn}</td><td>{l.mat}</td><td className="num">{maal(l)}</td><td className="num right">{fmtF(l.antal)} {l.enhed}</td></tr>
-                  ))
-                ])}
-                {!rows.length && <tr><td colSpan={5} className="muted">Ingen linjer i projektet endnu – de hentes fra fanen Projekt.</td></tr>}
-              </tbody>
-            </table>
-          </div>
-        </>
-      ))}
+                  ))}
+                  {!ls.length && <tr><td colSpan={5} className="muted">{g ? 'Ingen linjer i dette rum endnu – de lægges ind i fanen Projekt.' : 'Ingen linjer i projektet endnu – de hentes fra fanen Projekt.'}</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </>
+        ), null, g && i > 0 ? { id: 'ops-' + (g.id || 'rest'), navn: rumLabel(g) } : g ? { id: 'ops', navn: rumLabel(g) } : null);
+      })}
 
       {side('tegning', 'mp-tegning', (
         <>

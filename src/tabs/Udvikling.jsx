@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { KATS, reolFag, uid } from '../lib/defaults.js';
 import { byId, fmt, hasFronts, num, priceLine, rumLabel, sortLinjer } from '../lib/calc.js';
 import { interpret } from '../lib/dictation.js';
+import { sletBillede } from '../lib/billeder.js';
 import { SectionHead, CardHead, Stepper, TrashIcon, MicIcon } from '../components/ui.jsx';
 
 const Rec = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
@@ -145,7 +146,20 @@ function Rum({ project, rum, rumId, setAktivRum, updateProject, calc }) {
     const n = r.slice(); [n[i], n[k]] = [n[k], n[i]];
     return { rum: n, lines };
   });
-  const slet = (id) => setAlt((r, lines) => ({ rum: r.filter((x) => x.id !== id), lines: lines.map(({ rumId: rid, ...l }) => (rid && rid !== id ? { ...l, rumId: rid } : l)) }));
+  // Sletter rummet; linjerne bliver "uden rum", og rummets 3 billeder i Opsætning fjernes.
+  const slet = (id) => {
+    const pre = 'ops-' + id + '-';
+    const B = project.customer?.mappe?.billeder || {};
+    Object.keys(B).filter((k) => k.startsWith(pre) && B[k]).forEach((k) => sletBillede(B[k]).catch(() => {}));
+    updateProject(project.id, (p) => {
+      const r = (p.customer?.rum || []).filter((x) => x.id !== id);
+      const lines = (p.lines || []).map(({ rumId: rid, ...l }) => (rid && rid !== id ? { ...l, rumId: rid } : l));
+      const m = p.customer?.mappe;
+      const billeder = m?.billeder && Object.fromEntries(Object.entries(m.billeder).filter(([k]) => !k.startsWith(pre)));
+      const skjul = m?.skjul && Object.fromEntries(Object.entries(m.skjul).filter(([k]) => k !== 'ops-' + id));
+      return { ...p, lines: sortLinjer(lines, r), customer: { ...p.customer, rum: r, ...(m ? { mappe: { ...m, ...(billeder && { billeder }), ...(skjul && { skjul }) } } : {}) } };
+    });
+  };
   const valgt = rum.find((r) => r.id === rumId);
   const nr = rum.findIndex((r) => r.id === rumId) + 1;
   const sum = (id) => calc.rum.find((g) => g.id === id);
