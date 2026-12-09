@@ -336,6 +336,15 @@ a { color: var(--ink); }
 .mp-felt.has:hover .mp-felt-ctl, .mp-felt.has:focus-within .mp-felt-ctl { opacity: 1; }
 @media (hover: none) { .mp-felt.has .mp-felt-ctl { opacity: 1; } }
 .mp-btn { font-size: 13px; padding: 7px 12px; border-radius: 2px; border: 1px solid var(--ink); background: rgba(251, 249, 245, 0.94); color: var(--ink); font-weight: 500; }
+/* Telefon: sidemenuen i tilbuddet er én række, der kan rulles sidelæns, og billedknapperne er mindre, så de passer til de små felter. */
+@media (max-width: 640px) {
+  .mp-nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .mp-nav::-webkit-scrollbar { display: none; }
+  .mp-nav .chip { flex: none; }
+  .mp-felt-ctl { padding: 4px; gap: 4px; }
+  .mp-felt.has .mp-felt-ctl { flex-wrap: nowrap; }
+  .mp-btn { font-size: 11px; padding: 4px 7px; line-height: 1.2; }
+}
 .mp-err { font-size: 12px; color: var(--danger); background: #fff; padding: 4px 8px; max-width: 90%; text-align: center; }
 
 /* 1 front page */
