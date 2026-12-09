@@ -307,7 +307,7 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
       {side('tegning', 'mp-tegning', (
         <>
           <div className="mp-row-top"><span className="mp-micro">{T.tegningTitel}</span><span className="mp-micro">{c.projekt}</span></div>
-          {felt('tegning-0', { className: 'mp-tegning-img', fit: 'contain', label: 'Indsæt arbejdstegning' })}
+          {felt('tegning-0', { className: 'mp-tegning-img', fit: 'contain', png: true, tone: 'dark', label: 'Indsæt arbejdstegning (PNG, gennemsigtig)' })}
           <div className="mp-row-bot"><span className="mp-micro">{c.navn}</span><span className="mp-micro">{st.firma}</span></div>
         </>
       ), edit('tegningTitel', 'Overskrift'))}

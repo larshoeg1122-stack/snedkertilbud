@@ -408,7 +408,6 @@ a { color: var(--ink); }
 /* 5 arbejdstegning */
 .mp-tegning { background: #8C8670; color: #fff; }
 .mp-tegning .mp-tegning-img { flex: 1; }
-.mp-tegning .mp-felt.has { background: #F4F0E8; }
 .mp-tegning .mp-felt.empty { border-color: rgba(255,255,255,0.4); background: rgba(255,255,255,0.06); }
 .mp-tegning .mp-row-bot { margin-top: 0; }
 
