@@ -161,6 +161,8 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
   const rumIds = new Set((c.rum || []).map((r) => r.id));
   const skufferFor = (g) => drawers(project.lines, ws, g ? (l) => (g.id ? l.rumId === g.id : !rumIds.has(l.rumId)) : null);
   const cmT = (v) => mm(v / 10);
+  // Billeder og tekster på skuffesiden – nøglen starter med ops-<rum>-, så de ryddes op, når rummet slettes.
+  const skK = (g, n) => (g?.id ? `ops-${g.id}-sk-${n}` : 'ops-sk-' + n);
   const skuffeSide = (g, sk) => side('ops', 'mp-ops mp-skuffer', (
     <>
       <div className="mp-row-top"><span className="mp-micro">Skuffebestilling</span><span className="mp-micro">{g ? rumLabel(g) : c.projekt}</span></div>
@@ -168,14 +170,14 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
       <div className="mp-ops-tbl">
         <div className="mp-ops-head"><span className="mp-h3">{g ? rumLabel(g) : 'Alle skuffer'}</span><span className="mp-micro">{sk.total} skuffer · indvendige mål i cm (b × h × d)</span></div>
         <table>
-          <thead><tr><th>Pos.</th><th>Kabinet</th><th className="right">Antal</th><th>Skuffer</th><th>Materiale</th></tr></thead>
+          <thead><tr><th>Pos.</th><th>Kabinet</th><th>Skuffer</th><th>Indvendige mål (cm)</th><th>Materiale</th></tr></thead>
           <tbody>
             {sk.groups.map((d, n) => (
               <tr key={n}>
                 <td className="num">{d.pos.join(', ')}</td>
                 <td>{d.names.join(', ')}<div className="mp-sub num">{mm(d.B)} × {mm(d.H)} × {mm(d.D)} mm</div></td>
-                <td className="num right">{d.antal}</td>
-                <td className="num">{d.byH.map((x) => <div key={x.h}>{x.count * d.antal} stk. {cmT(d.w)} × {cmT(x.h)} × {cmT(d.len)}</div>)}</td>
+                <td className="num">{d.antal} {d.antal === 1 ? 'kabinet' : 'kabinetter'} × {d.n} = <strong>{d.antal * d.n} skuffer</strong></td>
+                <td className="num">{d.byH.map((x) => <div key={x.h}>{x.count * d.antal} stk. à {cmT(d.w)} × {cmT(x.h)} × {cmT(d.len)}</div>)}</td>
                 <td>{d.mat}</td>
               </tr>
             ))}
@@ -185,14 +187,28 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
       <div className="mp-ops-tbl">
         <div className="mp-ops-head"><span className="mp-h3">Samlet pr. størrelse</span><span className="mp-micro">I alt {sk.total} skuffer</span></div>
         <table>
-          <thead><tr><th className="right">Antal</th><th>Bredde × højde × dybde (cm)</th><th>Materiale</th></tr></thead>
+          <thead><tr><th>Antal skuffer</th><th>Bredde × højde × dybde (cm)</th><th>Materiale</th></tr></thead>
           <tbody>
-            {sk.sizes.map((z, n) => <tr key={n}><td className="num right">{z.antal} stk.</td><td className="num">{cmT(z.w)} × {cmT(z.h)} × {cmT(z.len)}</td><td>{z.mat}</td></tr>)}
+            {sk.sizes.map((z, n) => <tr key={n}><td className="num">{z.antal} stk.</td><td className="num">{cmT(z.w)} × {cmT(z.h)} × {cmT(z.len)}</td><td>{z.mat}</td></tr>)}
           </tbody>
         </table>
       </div>
+      <div className="mp-sk-imgs">
+        {[0, 1, 2, 3, 4, 5].map((n) => (
+          <div key={n} className="mp-sk-fig">
+            {felt(skK(g, n), { fit: 'contain', png: true, label: 'Billede' })}
+            {String(T[skK(g, n)] || '').trim() && <p className="mp-sk-txt">{T[skK(g, n)]}</p>}
+          </div>
+        ))}
+      </div>
     </>
-  ), null, { id: 'skuffer-' + (g?.id || 'alle'), titel: 'Skuffebestilling' + (g ? ' · ' + rumLabel(g) : ''), kort: 'Skuffer' + (g ? ' · ' + rumLabel(g) : '') });
+  ), (
+    <>
+      {[0, 1, 2, 3, 4, 5].map((n) => (
+        <label key={n} className="mp-edit-f"><span>Tekst under billede {n + 1}</span><input value={T[skK(g, n)] ?? ''} onChange={setT(skK(g, n))} /></label>
+      ))}
+    </>
+  ), { id: 'skuffer-' + (g?.id || 'alle'), titel: 'Skuffebestilling' + (g ? ' · ' + rumLabel(g) : ''), kort: 'Skuffer' + (g ? ' · ' + rumLabel(g) : '') });
   const maal = (l) => {
     const it = l.it || {};
     if (l.isFront) return `${fmtF(num(l.h))} × ${fmtF(num(l.b))}`;
