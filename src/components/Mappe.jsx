@@ -345,10 +345,10 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
         <>
           {felt('bag', { className: 'mp-fill', label: 'Indsæt billede til bagsiden', tone: 'dark' })}
           <div className="mp-bag-midt">
-            {st.logo ? <Billede path={st.logo} className="mp-brand-img sm" alt={navn} /> : (
+            {st.logo ? <Billede path={st.logo} className="mp-brand-img mp-bag-logo" alt={navn} /> : (
               <>
-                <span className="mp-brand-navn sm">{String(navn || '').toUpperCase()}</span>
-                {under && <span className="mp-brand-under sm">{under.toUpperCase()}</span>}
+                <span className="mp-brand-navn">{String(navn || '').toUpperCase()}</span>
+                {under && <span className="mp-brand-under">{under.toUpperCase()}</span>}
               </>
             )}
             {String(T.bagTekst || '').trim() && <span className="mp-serif mp-bag-tekst"><Rich t={T.bagTekst} /></span>}
