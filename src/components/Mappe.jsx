@@ -9,10 +9,11 @@ export const SIDER = [
   { id: 'info', navn: 'Info fra kunde' },
   { id: 'look', navn: 'Look' },
   { id: 'ops', navn: 'Opsætning af projekt' },
-  { id: 'tegning', navn: 'Arbejdstegning' },
   { id: 'detaljer', navn: 'Detaljer' },
   { id: 'tilbud', navn: 'Tilbud og faktura' },
-  { id: 'salg', navn: 'Materiale' }
+  { id: 'salg', navn: 'Materiale' },
+  { id: 'tegning', navn: 'Arbejdstegning' },
+  { id: 'bag', navn: 'Bagside' }
 ];
 
 const TEKST = {
@@ -23,6 +24,7 @@ const TEKST = {
   tegningTitel: 'Arbejdstegning',
   detaljerTekst: 'Hvor struktur møder stille detalje',
   salgTitel: 'Materiale',
+  bagTekst: 'Tak for tilliden',
   salgTekst: 'Det gode resultat ligger i den omhyggelige bearbejdning, ærlige materialer og rum, der er lette at leve i.'
 };
 
@@ -304,14 +306,6 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
         ), g && i > 0 ? { id: 'ops-' + (g.id || 'rest'), navn: rumLabel(g) } : g ? { id: 'ops', navn: rumLabel(g) } : null);
       })}
 
-      {side('tegning', 'mp-tegning', (
-        <>
-          <div className="mp-row-top"><span className="mp-micro">{T.tegningTitel}</span><span className="mp-micro">{c.projekt}</span></div>
-          {felt('tegning-0', { className: 'mp-tegning-img', fit: 'contain', png: true, tone: 'dark', label: 'Indsæt arbejdstegning (PNG, gennemsigtig)' })}
-          <div className="mp-row-bot"><span className="mp-micro">{c.navn}</span><span className="mp-micro">{st.firma}</span></div>
-        </>
-      ), edit('tegningTitel', 'Overskrift'))}
-
       {side('detaljer', 'mp-detaljer', (
         <>
           <div className="mp-row-top"><span className="mp-micro">Detaljer</span></div>
@@ -337,6 +331,35 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
         </>
       ), (
         <>{edit('salgTitel', 'Overskrift (*kursiv*)')}<label className="mp-edit-f wide"><span>Tekst</span><textarea rows={2} value={T.salgTekst} onChange={setT('salgTekst')} /></label></>
+      ))}
+
+      {side('tegning', 'mp-tegning', (
+        <>
+          <div className="mp-row-top"><span className="mp-micro">{T.tegningTitel}</span><span className="mp-micro">{c.projekt}</span></div>
+          {felt('tegning-0', { className: 'mp-tegning-img', fit: 'contain', png: true, tone: 'dark', label: 'Indsæt arbejdstegning (PNG, gennemsigtig)' })}
+          <div className="mp-row-bot"><span className="mp-micro">{c.navn}</span><span className="mp-micro">{st.firma}</span></div>
+        </>
+      ), edit('tegningTitel', 'Overskrift'))}
+
+      {side('bag', `mp-front mp-bag ${B.bag ? 'on-img' : ''}`, (
+        <>
+          {felt('bag', { className: 'mp-fill', label: 'Indsæt billede til bagsiden', tone: 'dark' })}
+          <div className="mp-bag-midt">
+            {st.logo ? <Billede path={st.logo} className="mp-brand-img sm" alt={navn} /> : (
+              <>
+                <span className="mp-brand-navn sm">{String(navn || '').toUpperCase()}</span>
+                {under && <span className="mp-brand-under sm">{under.toUpperCase()}</span>}
+              </>
+            )}
+            {String(T.bagTekst || '').trim() && <span className="mp-serif mp-bag-tekst"><Rich t={T.bagTekst} /></span>}
+          </div>
+          {kontakt.trim() && <div className="mp-bag-kontakt">{kontakt}</div>}
+        </>
+      ), (
+        <>
+          {edit('bagTekst', 'Tekst under logoet (*kursiv*, tom = skjult)')}
+          <p className="muted xs" style={{ margin: 0, gridColumn: '1 / -1' }}>Logo og kontaktoplysninger hentes fra forsiden. Billedet hører til dette projekt.</p>
+        </>
       ))}
     </div>
   );
