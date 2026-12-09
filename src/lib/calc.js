@@ -247,7 +247,8 @@ export function cutting(lines, ws) {
 /* ---------------- Skuffebestilling ---------------- */
 const cmList = (txt) => String(txt || '').split(/[\s;,]+/).map((x) => num(x) * 10).filter((x) => x > 0);
 
-export function drawers(lines, ws) {
+/** keep(line): kun skuffer fra disse linjer (fx ét rum) – positionsnumrene bevares. */
+export function drawers(lines, ws, keep) {
   const st = ws.settings;
   const sideT = num(st.sideTyk), luft = num(st.skuffeLuft), skFr = num(st.skFradrag), fuge = num(st.fuge);
   const lengths = cmList(st.skuffeLgd).sort((a, b) => a - b);
@@ -259,7 +260,7 @@ export function drawers(lines, ws) {
 
   const groups = new Map(), sizes = new Map();
   let total = 0;
-  const rows = cabinetsOf(lines, ws).map((c) => {
+  const rows = cabinetsOf(lines, ws).filter((c) => !keep || keep(c.line)).map((c) => {
     const n = Math.max(0, Math.round(num(c.skuffer)));
     const fag = Math.max(1, Math.min(n || 1, Math.round(num(c.skFag)) || 1));
     const perFag = Math.ceil(n / fag);

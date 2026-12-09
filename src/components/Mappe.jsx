@@ -1,7 +1,7 @@
 // Tilbudsmappen: 8 sider i A4, hvor side 7 er selve tilbuddet.
 // Billeder og tekster gemmes pr. projekt i customer.mappe; logo og forsidetekster pr. firma i indstillingerne.
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { fmtF, num, rumLabel } from '../lib/calc.js';
+import { drawers, fmtF, mm, num, rumLabel } from '../lib/calc.js';
 import { uploadBillede, sletBillede, useBillede } from '../lib/billeder.js';
 
 export const SIDER = [
@@ -136,11 +136,11 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
     const nr = SIDER.findIndex((s) => s.id === id) + 1;
     const S = SIDER[nr - 1];
     const pid = del?.id || id;
-    const titel = del?.navn ? S.navn + ' · ' + del.navn : S.navn;
+    const titel = del?.titel || (del?.navn ? S.navn + ' · ' + del.navn : S.navn);
     if (thumbs) return (
       <button key={pid} type="button" className={`mp-thumb ${skjul[pid] ? 'is-skjult' : ''}`} onClick={() => onOpen?.(pid)} title={'Åbn ' + titel}>
         <span className="mp-thumb-box" aria-hidden="true"><span className="mp-thumb-sc"><span className={`mp-page ${cls}`}>{body}</span></span></span>
-        <span className="mp-thumb-lbl"><span className="num muted">{nr}</span> {del?.navn || S.navn}</span>
+        <span className="mp-thumb-lbl"><span className="num muted">{nr}</span> {del?.kort || del?.navn || S.navn}</span>
       </button>
     );
     return (
@@ -157,6 +157,42 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
   };
 
   const rows = calc.rows || [];
+  // Skuffebestilling pr. rum: en ekstra side efter rummet, kun når rummet har skuffer.
+  const rumIds = new Set((c.rum || []).map((r) => r.id));
+  const skufferFor = (g) => drawers(project.lines, ws, g ? (l) => (g.id ? l.rumId === g.id : !rumIds.has(l.rumId)) : null);
+  const cmT = (v) => mm(v / 10);
+  const skuffeSide = (g, sk) => side('ops', 'mp-ops mp-skuffer', (
+    <>
+      <div className="mp-row-top"><span className="mp-micro">Skuffebestilling</span><span className="mp-micro">{g ? rumLabel(g) : c.projekt}</span></div>
+      <h3 className="mp-serif mp-h">Skuffebestilling</h3>
+      <div className="mp-ops-tbl">
+        <div className="mp-ops-head"><span className="mp-h3">{g ? rumLabel(g) : 'Alle skuffer'}</span><span className="mp-micro">{sk.total} skuffer · indvendige mål i cm (b × h × d)</span></div>
+        <table>
+          <thead><tr><th>Pos.</th><th>Kabinet</th><th className="right">Antal</th><th>Skuffer</th><th>Materiale</th></tr></thead>
+          <tbody>
+            {sk.groups.map((d, n) => (
+              <tr key={n}>
+                <td className="num">{d.pos.join(', ')}</td>
+                <td>{d.names.join(', ')}<div className="mp-sub num">{mm(d.B)} × {mm(d.H)} × {mm(d.D)} mm</div></td>
+                <td className="num right">{d.antal}</td>
+                <td className="num">{d.byH.map((x) => <div key={x.h}>{x.count * d.antal} stk. {cmT(d.w)} × {cmT(x.h)} × {cmT(d.len)}</div>)}</td>
+                <td>{d.mat}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="mp-ops-tbl">
+        <div className="mp-ops-head"><span className="mp-h3">Samlet pr. størrelse</span><span className="mp-micro">I alt {sk.total} skuffer</span></div>
+        <table>
+          <thead><tr><th className="right">Antal</th><th>Bredde × højde × dybde (cm)</th><th>Materiale</th></tr></thead>
+          <tbody>
+            {sk.sizes.map((z, n) => <tr key={n}><td className="num right">{z.antal} stk.</td><td className="num">{cmT(z.w)} × {cmT(z.h)} × {cmT(z.len)}</td><td>{z.mat}</td></tr>)}
+          </tbody>
+        </table>
+      </div>
+    </>
+  ), null, { id: 'skuffer-' + (g?.id || 'alle'), titel: 'Skuffebestilling' + (g ? ' · ' + rumLabel(g) : ''), kort: 'Skuffer' + (g ? ' · ' + rumLabel(g) : '') });
   const maal = (l) => {
     const it = l.it || {};
     if (l.isFront) return `${fmtF(num(l.h))} × ${fmtF(num(l.b))}`;
@@ -259,11 +295,12 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
       {/* Opsætning: ét ark pr. rum med 3 billeder; uden rum ét ark med alle linjer. */}
       {(calc.rum?.length ? calc.rum : [null]).map((g, i) => {
         const k = (n) => (g?.id ? `ops-${g.id}-${n}` : 'ops-' + n);
+        const sk = skufferFor(g);
         const ls = g ? g.rows : rows;
         const check = String(T[k('check')] ?? '');
         const punkter = check.split('\n').map((s) => s.replace(/^\s*[-–•*☐]\s*/, '').trim()).filter(Boolean);
         const beskr = String(T[k('beskr')] ?? '');
-        return side('ops', 'mp-ops', (
+        return [side('ops', 'mp-ops', (
           <>
             <div className="mp-ops-imgs stor">
               {[0, 1, 2].map((n) => <Fragment key={n}>{felt(k('top-' + n), { fit: 'contain', png: true, label: 'Indsæt billede (PNG)' })}</Fragment>)}
@@ -303,7 +340,7 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
               <textarea rows={4} value={beskr} onChange={setT(k('beskr'))} />
             </label>
           </>
-        ), g && i > 0 ? { id: 'ops-' + (g.id || 'rest'), navn: rumLabel(g) } : g ? { id: 'ops', navn: rumLabel(g) } : null);
+        ), g && i > 0 ? { id: 'ops-' + (g.id || 'rest'), navn: rumLabel(g) } : g ? { id: 'ops', navn: rumLabel(g) } : null), sk.total > 0 && skuffeSide(g, sk)];
       })}
 
       {side('detaljer', 'mp-detaljer', (

@@ -403,6 +403,9 @@ a { color: var(--ink); }
 .mp-ops table { width: 100%; border-collapse: collapse; font-size: 1.55cqw; }
 .mp-ops th { text-align: left; font-weight: 500; font-size: 1.15cqw; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); padding: 0 1cqw 1cqw 0; border-bottom: 1px solid rgba(26,23,20,0.35); }
 .mp-ops td { padding: 1.1cqw 1cqw 1.1cqw 0; border-bottom: 1px solid rgba(26,23,20,0.1); vertical-align: top; }
+.mp-sub { font-size: 1.25cqw; color: var(--muted); margin-top: 0.3cqw; }
+.mp-skuffer { gap: 3cqw; }
+.mp-skuffer th:first-child, .mp-skuffer td:first-child { width: 12cqw; }
 .mp-ops th.right, .mp-ops td.right { text-align: right; padding-right: 0; }
 
 /* 5 arbejdstegning */
