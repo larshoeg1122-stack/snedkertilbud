@@ -97,7 +97,7 @@ function LogoKnap({ path, onSet }) {
 }
 
 // thumbs: vis siderne som små kasser (Oversigt); onOpen(sideId) åbner tilbuddet ved den side.
-export default function Mappe({ project, ws, calc, updateProject, updateSettings, tilbud, thumbs = false, onOpen, start }) {
+export default function Mappe({ project, ws, calc, updateProject, updateSettings, tilbud, thumbs = false, grid = false, onOpen, start }) {
   const st = ws.settings;
   const c = project.customer || {};
   const m = c.mappe || {};
@@ -128,8 +128,12 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
   const logo = <Billede path={st.logo} className="mp-logo" alt={navn} />;
   // Åbnet fra Oversigt ved en bestemt side: rul hen til den.
   const startRef = useRef(null);
-  useEffect(() => { if (start && !thumbs) setTimeout(() => go(start), 60); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const go = (id) => document.getElementById('mp-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // Overblik: alle sider som små kasser. Klik åbner én side ad gangen (print tager stadig alle).
+  const [aaben, setAaben] = useState(thumbs ? null : start || null);
+  const go = (id) => { setAaben(id); requestAnimationFrame(() => startRef.current?.scrollIntoView({ block: 'start' })); };
+  useEffect(() => { if (aaben) startRef.current?.querySelector('.mp-nav [aria-pressed="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, [aaben]);
+  const orden = []; // sidernes rækkefølge (pid) – til Forrige/Næste
+  const delAf = {}; // pid -> side-id i SIDER
 
   // del: en side kan fylde flere ark (fx Opsætning: ét ark pr. rum) – { id, navn } for det enkelte ark.
   const side = (id, cls, body, tools, del) => {
@@ -137,17 +141,16 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
     const S = SIDER[nr - 1];
     const pid = del?.id || id;
     const titel = del?.titel || (del?.navn ? S.navn + ' · ' + del.navn : S.navn);
+    orden.push(pid); delAf[pid] = { id, titel, kort: del?.kort || del?.navn || S.navn };
     if (thumbs) return (
       <button key={pid} type="button" className={`mp-thumb ${skjul[pid] ? 'is-skjult' : ''}`} onClick={() => onOpen?.(pid)} title={'Åbn ' + titel}>
         <span className="mp-thumb-box" aria-hidden="true"><span className="mp-thumb-sc"><span className={`mp-page ${cls}`}>{body}</span></span></span>
-        <span className="mp-thumb-lbl"><span className="num muted">{nr}</span> {del?.kort || del?.navn || S.navn}</span>
+        <span className="mp-thumb-lbl"><span className="num muted">{orden.length}</span> {del?.kort || del?.navn || S.navn}</span>
       </button>
     );
     return (
-      <section key={pid} id={'mp-' + pid} className={`mp-wrap ${skjul[pid] ? 'is-skjult' : ''}`}>
+      <section key={pid} id={'mp-' + pid} className={`mp-wrap ${skjul[pid] ? 'is-skjult' : ''} ${aaben === pid ? '' : 'is-lukket'}`}>
         <div className="mp-bar no-print">
-          <span className="mp-nr">{String(nr).padStart(2, '0')}</span>
-          <span className="strong">{titel}</span>
           <label className="mp-med"><input type="checkbox" checked={!skjul[pid]} onChange={() => toggle(pid)} /> Med i tilbuddet</label>
         </div>
         <div className={`mp-page ${cls}`}>{body}</div>
@@ -218,14 +221,7 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
   };
 
   return (
-    <div className={thumbs ? 'mp-thumbs' : 'mappe'} ref={startRef}>
-      {!thumbs && <nav className="mp-nav no-print" aria-label="Sider i tilbuddet">
-        {SIDER.map((s, i) => (
-          <button key={s.id} type="button" className={`chip ${skjul[s.id] ? 'chip-off' : ''}`} onClick={() => go(s.id)}>
-            <span className="num muted">{i + 1}</span> {s.navn}
-          </button>
-        ))}
-      </nav>}
+    <div className={thumbs ? `mp-thumbs ${grid ? 'is-grid' : ''}` : 'mappe'} ref={startRef}>
 
       {side('front', `mp-front ${B.front ? 'on-img' : ''}`, (
         <>
@@ -413,6 +409,34 @@ export default function Mappe({ project, ws, calc, updateProject, updateSettings
           {edit('bagTekst', 'Tekst under logoet (*kursiv*, tom = skjult)')}
           <p className="muted xs" style={{ margin: 0, gridColumn: '1 / -1' }}>Logo og kontaktoplysninger hentes fra forsiden. Billedet hører til dette projekt.</p>
         </>
+      ))}
+      {!thumbs && (aaben ? (() => {
+        const i = orden.indexOf(aaben);
+        const cur = delAf[aaben];
+        return (
+          <div className="mp-top no-print">
+            <div className="mp-top-row">
+              <button type="button" className="btn" onClick={() => go(null)}>← Alle sider</button>
+              <span className="mp-top-titel"><span className="mp-nr">{String(i + 1).padStart(2, '0')} / {String(orden.length).padStart(2, '0')}</span> {cur?.titel}</span>
+              <span className="mp-top-pil">
+                <button type="button" className="btn" disabled={i <= 0} onClick={() => go(orden[i - 1])} aria-label="Forrige side">‹ Forrige</button>
+                <button type="button" className="btn" disabled={i >= orden.length - 1} onClick={() => go(orden[i + 1])} aria-label="Næste side">Næste ›</button>
+              </span>
+            </div>
+            <nav className="mp-nav" aria-label="Sider i tilbuddet">
+              {orden.map((pid, n) => (
+                <button key={pid} type="button" className={`chip ${skjul[pid] ? 'chip-off' : ''}`} aria-pressed={pid === aaben} onClick={() => go(pid)}>
+                  <span className="num muted">{n + 1}</span> {delAf[pid].kort}
+                </button>
+              ))}
+            </nav>
+          </div>
+        );
+      })() : (
+        <div className="mp-oversigt no-print">
+          <p className="muted" style={{ margin: 0 }}>Klik på en side for at åbne og redigere den. Udfaldne sider er ikke med i tilbuddet.</p>
+          <Mappe thumbs grid project={project} ws={ws} calc={calc} updateProject={updateProject} updateSettings={updateSettings} tilbud={tilbud} onOpen={go} />
+        </div>
       ))}
     </div>
   );
